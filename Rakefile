@@ -2,13 +2,16 @@
 
 require "bundler/gem_tasks"
 
-# Override the default release task to skip pushing to RubyGems
-Rake::Task["release"].clear
+# Prevent pushing to RubyGems.org by overriding the gem push task
+Rake::Task["release:rubygem_push"].clear
+task "release:rubygem_push" do
+  puts "Skipping RubyGems push (private gem release)"
+end
+
+# Customize the release task to add your message
 task :release do
   puts "Releasing gem version #{ElxApp::VERSION} to Git repository only..."
-  Rake::Task["release:guard_clean"].invoke
-  Rake::Task["release:create_tag"].invoke
-  Rake::Task["release:push"].invoke
+  Rake::Task["release"].invoke # Run the default release task
   puts "Released version #{ElxApp::VERSION} to Git repository."
 end
 

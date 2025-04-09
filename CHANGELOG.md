@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+## [0.1.2] - 2025-04-09
+
+- update Rakefile for better customized `release` task
+
 ## [0.1.1] - 2025-04-09
 
 - Initial configuration of the gem
