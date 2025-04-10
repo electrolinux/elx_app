@@ -1,5 +1,10 @@
 ## [Unreleased]
 
+## [0.1.3] - 2025-04-10
+
+- add dotenv gem
+- add new `log` feature
+
 ## [0.1.2] - 2025-04-09
 
 - update Rakefile for better customized `release` task
