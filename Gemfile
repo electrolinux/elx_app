@@ -7,8 +7,8 @@ gemspec
 
 gem "pry", "~> 0.15.2"
 
-gem "rake", "~> 13.0"
+gem "rake", "~> 13.2.1"
 
-gem "rspec", "~> 3.0"
+gem "rspec", "~> 3.13.0"
 
-gem "rubocop", "~> 1.21"
+gem "rubocop", "~> 1.75.2"

@@ -1,5 +1,12 @@
 ## [Unreleased]
 
+## [0.1.4] - 2025-04-11
+
+- switch to rbenv, required ruby version is now 3.2.0
+- add an initial `cli` feature
+- add `thor` gem
+- add `pry` gem (for `bin/console`)
+
 ## [0.1.3] - 2025-04-10
 
 - add dotenv gem

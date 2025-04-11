@@ -4,5 +4,15 @@ require_relative "elx_app/version"
 
 module ElxApp
   class Error < StandardError; end
-  # Your code goes here...
+  
+  class MethodError < StandardError; end
+
+  class CliError < StandardError
+    attr_reader :output
+    def initialize(message = nil, output = nil)
+      super(message)
+      @output = output
+    end
+  end
+
 end

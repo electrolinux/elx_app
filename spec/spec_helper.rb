@@ -1,6 +1,10 @@
 # frozen_string_literal: true
 
+require "bundler/setup"
+require "dotenv"
 require "elx_app"
+
+Dotenv.load("spec/support/.env.test")
 
 RSpec.configure do |config|
   # Enable flags like --only-failures and --next-failure
