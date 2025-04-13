@@ -1,11 +1,12 @@
 # frozen_string_literal: true
 
-require "elx_app/cli"
 require "stringio"
 
-RSpec.describe ElxApp::Cli do
+require "elx_app/base_app"
+
+RSpec.describe ElxApp::BaseApp do
   let(:output) { StringIO.new }
-  let(:cli) { ElxApp::Cli.new([], stdout: output) }
+  let(:cli) { ElxApp::BaseApp.new([], stdout: output) }
 
   describe "version" do
     it "displays the gem version" do
@@ -31,7 +32,7 @@ RSpec.describe ElxApp::Cli do
       cli.on_after_do { |_obj, result| after_event = "After #{result}" }
       cli.do("test")
       expect(before_event).to eq "Before test"
-      expect(after_event).to eq "After Completed test")
+      expect(after_event).to eq "After Completed test"
     end
   end
 end

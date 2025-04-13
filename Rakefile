@@ -16,7 +16,9 @@ task :release do
 end
 
 require "rspec/core/rake_task"
-RSpec::Core::RakeTask.new(:spec)
+RSpec::Core::RakeTask.new(:spec) do |task|
+  task.verbose = false # Suppresses the command output
+end
 
 require "rubocop/rake_task"
 RuboCop::RakeTask.new

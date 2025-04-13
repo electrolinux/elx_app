@@ -22,42 +22,46 @@ module ElxApp
       File.unlink(logfile) if File.exist?(logfile)
     end
 
-    describe "::with_logging" do
-      it "logs before running a block and returns value" do
+    describe "::with_logging -" do
+      it "logs before running a block" do
         msg = "LogBlock::with_logging, Test one"
-        value = demo.with_logging(msg) do
+        demo.with_logging(msg) do
           "Test one"
         end
-        expect(value).to eq "Test one"
         expect(File.read(logfile)).to include(msg)
       end
 
-      it "allows specifying logging method" do
+      it "returns value" do
         msg = "LogBlock::with_logging, Test two"
-        value = demo.with_logging(msg, "info") do
+        value = demo.with_logging(msg) do
           "Test two"
         end
         expect(value).to eq "Test two"
+      end
+
+      it "allows specifying logging method" do
+        msg = "LogBlock::with_logging, Test three"
+        demo.with_logging(msg, "info") do
+          "Test three"
+        end
         expect(File.read(logfile)).to include("INFO -- : >>> Run '#{msg}'")
       end
 
       it "logs return value when requested" do
-        msg = "LogBlock::with_logging, Test three"
+        msg = "LogBlock::with_logging, Test four"
         value = demo.with_logging(msg, "debug", log_return: true) do
-          "Test three"
+          "Test four"
         end
-        expect(value).to eq "Test three"
-        expect(File.read(logfile)).to include("DEBUG -- : >>> Run '#{msg}'")
         expect(File.read(logfile)).to include("DEBUG -- : <<< Return #{value}")
       end
 
-      it "logs a SystemCallError and re-raises" do
+      it "logs and re-raises a SystemCallError" do
         msg = "Making a system call error"
         expect { demo.with_logging(msg) { File.read("not-a-file") } }.to raise_error(SystemCallError)
         expect(File.read(logfile)).to include("ERROR -- : !!! SysCallError '#{msg}' -")
       end
 
-      it "logs a StandardError and re-raises" do
+      it "logs and re-raise a StandardError" do
         msg = "Making a standard error"
         expect { demo.with_logging(msg) { raise "Something went wrong" } }.to raise_error(StandardError)
         expect(File.read(logfile)).to include("ERROR -- : !!! Failed '#{msg}' -")
@@ -84,7 +88,7 @@ module ElxApp
 
     describe QuickLog do
       it "allows quick use of the with_logging method" do
-        expect(demo).to be_a(QuickLog)
+        expect(demo).to be_a(described_class)
       end
     end
   end

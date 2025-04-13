@@ -1,14 +1,23 @@
 # frozen_string_literal: true
 
-require "thor"
+# External gems
 require "logger"
-require "elx_app/version"
-require "elx_app/log"
+require "open3"
+require "thor"
+
+# Internal files
+require "elx_app/commands/add_task"
+require "elx_app/commands/init"
 require "elx_app/listener"
+require "elx_app/log"
+require "elx_app/version"
 
 module ElxApp
-  class Cli < Thor
+  # Base class for CLI applications
+  class BaseApp < Thor
     include LogBlock
+    include Commands::Init
+    # include Commands::AddTask
     extend Listener
 
     class_option :verbose, type: :boolean, default: false, desc: "Enable verbose logging"
@@ -24,7 +33,7 @@ module ElxApp
 
     desc "version", "Display the ElxApp version"
     def version
-      say "ElxApp version #{ElxApp::VERSION}", nil, @stdout
+      say "ElxApp version #{VERSION}", nil, @stdout
     end
 
     desc "do TASK", "Perform a task with logging and event hooks"
@@ -35,6 +44,22 @@ module ElxApp
         result = "Completed #{task}"
         trigger_event(:after_do, result)
         result
+      end
+    end
+
+    private
+
+    def run_command(command, *args)
+      cmd = [command, *args].join(" ")
+      with_logging("Running command '#{cmd}'", "info", log_return: options[:verbose]) do
+        stdout, stderr, status = Open3.capture3(cmd)
+        unless status.success?
+          @logger.error("Command failed: #{cmd}")
+          @logger.error(stderr) unless stderr.empty?
+          raise "Command '#{cmd}' failed with exit code #{status.exitstatus}"
+        end
+        @logger.debug("Command output: #{stdout}") if options[:verbose]
+        stdout
       end
     end
 

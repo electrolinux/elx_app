@@ -6,9 +6,8 @@ source "https://rubygems.org"
 gemspec
 
 gem "pry", "~> 0.15.2"
-
 gem "rake", "~> 13.2.1"
-
 gem "rspec", "~> 3.13.0"
-
 gem "rubocop", "~> 1.75.2"
+gem "rubocop-rake", "~> 0.7.1"
+gem "rubocop-rspec", "~> 3.5.0"

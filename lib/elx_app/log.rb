@@ -20,10 +20,12 @@ module ElxApp
       return_value
     rescue SystemCallError => e
       raise "SysCallError: '#{description}' - #{e}" unless @logger.respond_to?(:error)
+
       @logger.error("!!! SysCallError '#{description}' - #{e}") unless @logger.nil?
       raise
     rescue StandardError => e
       raise "Failed: '#{description}' - #{e}" unless @logger.respond_to?(:error)
+
       @logger.error("!!! Failed '#{description}' - #{e}") unless @logger.nil?
       raise
     end

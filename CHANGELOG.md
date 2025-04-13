@@ -1,5 +1,11 @@
 ## [Unreleased]
 
+## [0.1.5] - 2025-04-13
+
+- add a `init` command to create a new CLI application
+- add a `add-task` command (not yet used)
+- run some initial test, but feel we need a big refactor
+
 ## [0.1.4] - 2025-04-11
 
 - switch to rbenv, required ruby version is now 3.2.0

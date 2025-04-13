@@ -1,5 +1,5 @@
 #!/usr/bin/env ruby
 # frozen_string_literal: true
 
-require "elx_app/cli"
-ElxApp::Cli.start(ARGV)
+require "elx_app/base_app"
+ElxApp::BaseApp.start(ARGV)
