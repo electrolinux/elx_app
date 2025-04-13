@@ -1,0 +1,9 @@
+source "https://rubygems.org"
+
+gem "elx_app"{{#is_local_dev}}, path: "../.."{{/is_local_dev}}
+
+group :development, :test do
+  gem "rspec", "~> 3.0"
+  gem "pry"
+  gem "rubocop"
+end

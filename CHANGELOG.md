@@ -1,5 +1,12 @@
 ## [Unreleased]
 
+## [0.1.6] - 2025-04-14
+
+- add a app_templates/base_app folder with a lot of templates
+- add mustache gem requirement
+- improve the init command
+- lost some features in the meantime?
+
 ## [0.1.5] - 2025-04-13
 
 - add a `init` command to create a new CLI application
