@@ -1,11 +1,17 @@
 # frozen_string_literal: true
 
+require_relative "elx_app/application"
+require_relative "elx_app/config"
+require_relative "elx_app/log"
+require_relative "elx_app/options"
+require_relative "elx_app/path_utils"
+require_relative "elx_app/root_utils"
 require_relative "elx_app/version"
 
 module ElxApp
   class Error < StandardError; end
 
-  # Path errors
+  # Path-related errors
   class PathError < Error
     attr_reader :path
     def initialize(path, msg = nil)
@@ -14,7 +20,13 @@ module ElxApp
     end
 
     def default_message
-      "Problem along the path '#{path}'"
+      "Problem with path '#{path}'"
+    end
+  end
+
+  class FileNotFoundError < PathError
+    def default_message
+      "No files found for '#{path}'"
     end
   end
 
@@ -33,18 +45,6 @@ module ElxApp
   class PathNotWritableError < PathError
     def default_message
       "Path '#{path}' is not writable"
-    end
-  end
-
-  class CantCreatePathError < PathError
-    def default_message
-      "Can't create path '#{path}'"
-    end
-  end
-
-  class FileNotFoundError < PathError
-    def default_message
-      "Can't find required file in '#{path}'"
     end
   end
 end
