@@ -1,5 +1,10 @@
 ## [Unreleased]
 
+## [0.1.7] - 2025-04-15
+
+- back to simple
+- get rid of `thor` gem, focus on `optparser`
+
 ## [0.1.6] - 2025-04-14
 
 - add a app_templates/base_app folder with a lot of templates
