@@ -8,12 +8,15 @@ require_relative "elx_app/path_utils"
 require_relative "elx_app/root_utils"
 require_relative "elx_app/version"
 
+# rubocop:disable Style/Documentation
 module ElxApp
+  # Default ElxAp::Error
   class Error < StandardError; end
 
   # Path-related errors
   class PathError < Error
     attr_reader :path
+
     def initialize(path, msg = nil)
       @path = path
       super(msg || default_message)
@@ -48,3 +51,4 @@ module ElxApp
     end
   end
 end
+# rubocop:enable Style/Documentation

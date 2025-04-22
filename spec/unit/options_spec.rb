@@ -1,5 +1,7 @@
-# spec/options_spec.rb
+# frozen_string_literal: true
+
 require "spec_helper"
+require "optparse"
 
 RSpec.describe ElxApp::Options do
   let(:options) { described_class.new(app: "test", version: "1.0.0") }
@@ -15,14 +17,14 @@ RSpec.describe ElxApp::Options do
       parser = OptionParser.new
       options.define_options(parser)
       parser.parse!(["--verbose"])
-      expect(options.verbose).to be true
+      expect(options.output_level).to be "verbose"
     end
 
     it "sets up quiet option" do
       parser = OptionParser.new
       options.define_options(parser)
       parser.parse!(["--quiet"])
-      expect(options.verbose).to be false
+      expect(options.output_level).to be "quiet"
     end
 
     it "sets up log file option" do

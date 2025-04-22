@@ -1,0 +1,30 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require "elx_app/application"
+require "elx_app/options"
+
+require_relative "display_options"
+
+# Simple options usage
+class HelplineOptionDemo < ElxApp::Application
+  def run
+    puts Rainbow("running simple application...").orange
+    cnt = args.length
+    puts "Argument#{"s" if cnt > 1} given" if args.any?
+    args.each do |key|
+      puts " - #{key}"
+    end
+  end
+end
+
+def main
+  usage = "show simple helpline usage\nUsage: helpline [options] [<args>...]"
+  options = ElxApp::Options.new(app: "helpline", usage: usage, version: "1.2.3")
+  app = HelplineOptionDemo.new(options: options)
+  app.parse(ARGV)
+  app.run
+  display_options options
+end
+
+main

@@ -1,5 +1,13 @@
 ## [Unreleased]
 
+## [0.1.8] - 2025-04-22
+
+- back to **opinionated framework**
+- Config has file loader again
+- Listener is back for Application to use
+- new Display module
+- more test
+
 ## [0.1.7] - 2025-04-15
 
 - back to simple

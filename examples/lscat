@@ -1,0 +1,170 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require "pathname"
+require "rainbow"
+require "shellwords"
+
+require "elx_app"
+require "elx_app/application"
+require "elx_app/options"
+
+# Simple lscat demo
+class LsCat < ElxApp::Application
+  class FileCommandError < ElxApp::Error
+    def initialize(msg = "The 'file' command is required but not found")
+      super(msg)
+    end
+  end
+
+  EXTENSION_TO_LANGUAGE = {
+    ".gemspec" => "ruby",
+    ".rb" => "ruby",
+    ".py" => "python",
+    ".txt" => "text",
+    ".md" => "markdown",
+    ".yml" => "yaml",
+    ".yaml" => "yaml",
+    ".json" => "json",
+    ".csv" => "csv"
+  }.freeze
+
+  FILE_OUTPUT_TO_LANGUAGE = {
+    /Ruby script/i => "ruby",
+    /Python script/i => "python",
+    /Perl script/i => "perl",
+    /Bourne-Again shell script/i => "bash",
+    /POSIX shell script/i => "sh",
+    /ASCII text/i => "text",
+    /UTF-8 Unicode text/i => "text"
+  }.freeze
+
+  def initialize(options: nil, logger: nil, config: nil)
+    super
+    @options = options || Options.new
+  end
+
+  class Options < ElxApp::Options
+    attr_accessor :markdown, :recursive
+
+    def initialize(app: nil, version: nil, usage: nil, banner: nil)
+      super
+      @markdown = false
+      @recursive = false
+    end
+
+    def define_app_options(parser)
+      parser.on("--markdown", "Output in Markdown format") { @markdown = true }
+      parser.on("-r", "--recursive", "Process directories recursively") { @recursive = true }
+    end
+  end
+
+  def run
+    check_file_command
+    if $stdin.tty?
+      process_files(args.empty? ? ["."] : args)
+    else
+      process_stdin
+    end
+  rescue ElxApp::Error => e
+    logger.error e.message
+    options.quit(1)
+  end
+
+  private
+
+  def check_file_command
+    system("file --version >/dev/null 2>&1") or raise FileCommandError
+  end
+
+  def process_files(patterns)
+    files = expand_patterns(patterns)
+    raise ElxApp::FileNotFoundError, patterns.join(", ") if files.empty?
+
+    files.each { |file| display_file(file) }
+  end
+
+  def process_stdin
+    $stdin.each_line(chomp: true) do |line|
+      display_file(line) if File.file?(line)
+    end
+  end
+
+  def expand_patterns(patterns)
+    files = []
+    patterns.each do |pattern|
+      # logger.debug "Expanding pattern: #{pattern}" if options.verbose
+      glob_flags = options.recursive ? File::FNM_PATHNAME : 0
+      Dir.glob(pattern, glob_flags).each do |path|
+        # logger.info "Processing #{path}" unless options.verbose
+        if text_file?(path)
+          files << path
+        else
+          # logger.info "Skipping '#{path}': not a text file (#{`file #{Shellwords.shellescape(path)} 2>/dev/null`.chomp})" if options.verbose
+        end
+      end
+    end
+    files.sort.uniq
+  end
+
+  def text_file?(path)
+    return false unless File.file?(path) && File.readable?(path)
+
+    file_output = `file #{Shellwords.shellescape(path)} 2>/dev/null`.chomp
+    file_output.match?(/text/i)
+  end
+
+  def detect_language(path)
+    ext = File.extname(path).downcase
+    return EXTENSION_TO_LANGUAGE[ext] if EXTENSION_TO_LANGUAGE.key?(ext)
+
+    file_output = `file #{Shellwords.shellescape(path)} 2>/dev/null`.chomp
+    FILE_OUTPUT_TO_LANGUAGE.each do |regex, lang|
+      return lang if file_output.match?(regex)
+    end
+    "text"
+  end
+
+  def display_file(path)
+    if options.markdown
+      display_file_markdown(path)
+    else
+      display_file_plain(path)
+    end
+  rescue Errno::ENOENT, Errno::EACCES => e
+    logger.error "Failed to process '#{path}': #{e.message}"
+  end
+
+  def display_file_plain(path)
+    puts `ls -lh #{Shellwords.shellescape(path)}`
+    puts "-" * 80
+    puts File.read(path)
+    puts "-" * 80
+  end
+
+  def display_file_markdown(path)
+    language = detect_language(path)
+    puts "## #{path}"
+    puts "### File Info"
+    puts "```bash"
+    puts `ls -lh #{Shellwords.shellescape(path)}`.chomp
+    puts "```"
+    puts "### Content"
+    puts "```#{language}"
+    puts File.read(path).chomp
+    puts "```"
+    puts
+  end
+end
+
+def main
+  options = LsCat::Options.new(usage: "lscat [options] <args,...>", version: "1.2.3")
+  app = LsCat.new(options: options)
+  app.on_parse do |_o, _options, args|
+    raise "Please provide some arguments" unless args.any?
+  end
+  app.parse(ARGV)
+  app.run
+end
+
+main

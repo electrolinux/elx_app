@@ -1,63 +1,71 @@
-# lib/elx_app/path_utils.rb
 # frozen_string_literal: true
 
 require "fileutils"
 
+require "elx_app"
+
 module ElxApp
+  #
+  # Helper to manage paths for CLI application (config, log)
+  #
   module PathUtils
     def path_readable?(path)
-      raise PathDoesNotExistError, path unless Dir.exist?(path)
-      raise PathNotReadableError, path unless File.readable?(path)
-      path
+      raise Error, "Invalid path (nil) given to '#{__method__}'" if path.nil?
+
+      Dir.exist?(path) && File.readable?(path)
     end
 
     def path_writable?(path)
-      return path if Dir.exist?(path) && File.writable?(path)
+      raise Error, "Invalid path (nil) given to '#{__method__}'" if path.nil?
+
+      return true if Dir.exist?(path) && File.writable?(path)
       return false if path == "/"
+
       path_writable?(File.dirname(path))
     end
 
     def ensure_writable_path(path)
-      raise Error, "Nil path received" if path.nil?
-      FileUtils.mkdir_p(path) unless Dir.exist?(path)
+      raise Error, "Invalid path (nil) given to '#{__method__}'" if path.nil?
+
+      FileUtils.mkdir_p(path)
       raise PathNotWritableError, path unless File.writable?(path)
+
       path
     end
 
     def ensure_readable_path(path)
-      raise Error, "Nil path received" if path.nil?
+      raise Error, "Invalid path (nil) given to '#{__method__}'" if path.nil?
+
       ensure_writable_path(path) unless Dir.exist?(path)
       raise PathNotReadableError, path unless File.readable?(path)
+
       path
     end
 
-    def config_base_path
-      if ENV["BASE_PATH"]&.nonempty? && File.readable?(ENV["BASE_PATH"])
-        ENV["BASE_PATH"]
-      elsif Process.uid.zero?
-        "/etc/#{app_name}"
-      else
-        File.join(Dir.home, ".config/#{app_name}")
-      end
+    def env_base_path?
+      ENV.key?("BASE_PATH") &&
+        !ENV["BASE_PATH"].empty? &&
+        File.readable?(ENV.fetch("BASE_PATH", nil))
     end
 
-    def log_base_path
-      if ENV["LOG_PATH"]&.nonempty? && File.writable?(ENV["LOG_PATH"])
-        ENV["LOG_PATH"]
-      elsif Process.uid.zero?
-        "/var/log/#{app_name}"
-      else
-        File.join(Dir.home, "log/#{app_name}")
-      end
+    def env_log_path?
+      ENV.key?("LOG_PATH") &&
+        !ENV["LOG_PATH"].empty? &&
+        File.writable?(ENV.fetch("LOG_PATH", nil))
     end
 
-    private
+    def config_path(app_name)
+      return ENV.fetch("BASE_PATH", nil) if env_base_path?
+      return "/etc/#{app_name}" if Process.uid.zero?
 
-    def app_name
-      # Use module name as fallback to avoid __dir__ issues in tests
-      self.class.name&.split("::")&.last&.downcase || "elx_app"
-    rescue NameError
-      "elx_app"
+      File.join(Dir.home, ".config/#{app_name}")
+    end
+
+    def log_path(app_name)
+      return ENV.fetch("LOG_PATH", nil) if env_log_path?
+      return "/var/log/#{app_name}" if Process.uid.zero?
+
+      File.join(Dir.home, "log/#{app_name}")
     end
   end
 end

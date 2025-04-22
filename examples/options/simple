@@ -1,0 +1,32 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require "elx_app/application"
+require "elx_app/options"
+
+require_relative "display_options"
+
+# Simple options usage
+class SimpleOptionDemo < ElxApp::Application
+  def run
+    puts Rainbow("running simple application...").orange
+    cnt = args.length
+    puts "Argument#{"s" if cnt > 1} given" if args.any?
+    args.each do |key|
+      puts " - #{key}"
+    end
+  end
+end
+
+def main
+  options = ElxApp::Options.new(app: "simple", usage: "simple [options] <args,...>", version: "1.2.3")
+  app = SimpleOptionDemo.new(options: options)
+  app.on_parse do |_o, _options, args|
+    raise "Please provide some arguments" unless args.any?
+  end
+  app.parse(ARGV)
+  app.run
+  display_options options
+end
+
+main

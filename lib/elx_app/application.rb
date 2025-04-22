@@ -1,18 +1,30 @@
-# lib/elx_app/application.rb
 # frozen_string_literal: true
 
 require "logger"
+require "optparse"
 require "rainbow"
 
+require "elx_app/config"
+require "elx_app/listener"
+require "elx_app/options"
+
 module ElxApp
+  ##
+  # Base class for any CLI application
+  #
   class Application
-    attr_reader :options, :logger, :config, :args
+    extend Listener
+
+    attr_reader :options, :logger, :config
+    attr_accessor :args
+
+    define_event "parse"
 
     def self.ensure_app(app, options: nil, logger: nil, config: nil)
       app.new(options: options, logger: logger, config: config)
     rescue Error => e
       puts Rainbow("Error: #{e.message}").red
-      exit 1 unless File.basename($PROGRAM_NAME) == "console"
+      quit
     end
 
     def initialize(options: nil, logger: nil, config: nil)
@@ -22,22 +34,46 @@ module ElxApp
       @args = []
     end
 
-    def parse(args)
-      OptionParser.new do |parser|
+    # rubocop:disable Metrics/MethodLength
+    def parse(argv)
+      # The options specified on the command line will be collected in
+      # *options*.
+      opt_parser = OptionParser.new do |parser|
         options.define_options(parser)
-        parser.parse!(args)
-        @args = args
-        update_logger_level
+        parser.parse!(argv)
+        @args = argv
+        update_logger
+      rescue StandardError => e
+        puts Rainbow(e.message).red
+        puts parser
+        quit
       end
-      self
-    rescue StandardError => e
-      puts Rainbow("Error: #{e.message}").red
-      puts parser if parser
-      options.quit(1)
+      call_parse_listener(options, opt_parser)
+      options
+    end
+    # rubocop:enable Metrics/MethodLength
+
+    def call_parse_listener(options, opt_parser)
+      begin
+        @parse_listener&.call(self, options, @args)
+      rescue StandardError => e
+        puts Rainbow(e.message).red
+        puts opt_parser
+        quit
+      end
+      options
     end
 
     def run
       raise NotImplementedError, "Subclasses must implement `run`"
+    end
+
+    def quit(status_code: 1)
+      exit status_code unless skip_exit
+    end
+
+    def skip_exit
+      ENV["APP_ENV"] == "test" || File.basename($PROGRAM_NAME) == "console"
     end
 
     private
@@ -46,9 +82,8 @@ module ElxApp
       Logger.new(options.log_file || $stdout)
     end
 
-    def update_logger_level
-      logger.level = options.verbose ? Logger::DEBUG : Logger::INFO
-      logger.level = Logger::ERROR unless options.verbose
+    def update_logger
+      logger.level = options.log_level
     end
   end
 end

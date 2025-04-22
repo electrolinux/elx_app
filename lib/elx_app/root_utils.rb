@@ -3,7 +3,13 @@
 require "rainbow"
 
 module ElxApp
+  ##
+  # Our RootUtils module
+  #
   module RootUtils
+    ##
+    # Helper to enforce app to be run as root
+    #
     module ClassMethods
       def ensure_root_app(options: nil, logger: nil, config: nil)
         return new(options: options, logger: logger, config: config) if Process.uid.zero?
