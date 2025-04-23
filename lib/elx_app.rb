@@ -8,10 +8,27 @@ require_relative "elx_app/path_utils"
 require_relative "elx_app/root_utils"
 require_relative "elx_app/version"
 
-# rubocop:disable Style/Documentation
+# Our main namespace
 module ElxApp
+  #
   # Default ElxAp::Error
+  #
   class Error < StandardError; end
+
+  # Config specific errors
+  class LoaderFileNotFoundError < Error; end
+  class LoaderKeyNotFoundError < Error; end
+
+  # Raised when the application needs to exit with a specific status code.
+  class ExitError < StandardError
+    attr_reader :status_code
+
+    # @param status_code [Integer] The exit status code (default: 1)
+    def initialize(status_code = 1)
+      @status_code = status_code
+      super("Exiting with status #{status_code}")
+    end
+  end
 
   # Path-related errors
   class PathError < Error
@@ -27,6 +44,7 @@ module ElxApp
     end
   end
 
+  # rubocop:disable Style/Documentation
   class FileNotFoundError < PathError
     def default_message
       "No files found for '#{path}'"
@@ -50,5 +68,30 @@ module ElxApp
       "Path '#{path}' is not writable"
     end
   end
+  # rubocop:enable Style/Documentation
+
+  # Signals the application to exit with a specific status code.
+  # @param status_code [Integer] The exit status code (default: 1)
+  # @return [void]
+  # @raise [ExitError] Unless in test or console mode
+  def self.app_quit(status_code: 1)
+    return if skip_exit
+
+    raise ExitError, status_code
+  end
+
+  # Checks if the application should skip exiting (e.g., in tests or console).
+  # @return [Boolean]
+  def self.skip_exit
+    ENV["APP_ENV"] == "test" || File.basename($PROGRAM_NAME) == "console"
+  end
+
+  autoload :Application, "elx_app/application"
+  autoload :Config, "elx_app/config"
+  autoload :Display, "elx_app/display"
+  autoload :Listener, "elx_app/listener"
+  autoload :Log, "elx_app/log"
+  autoload :Options, "elx_app/options"
+  autoload :PathUtils, "elx_app/path_utils"
+  autoload :RootUtils, "elx_app/root_utils"
 end
-# rubocop:enable Style/Documentation

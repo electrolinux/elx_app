@@ -1,7 +1,8 @@
 # frozen_string_literal: true
 
-require "spec_helper"
+require "rainbow"
 
+require "spec_helper"
 require "elx_app/display"
 
 module ElxApp
@@ -11,6 +12,10 @@ module ElxApp
     let(:verbose_lvl) { described_class.const_get("VERBOSE") }
     let(:info_lvl) { described_class.const_get("INFO") }
     let(:quiet_lvl) { described_class.const_get("QUIET") }
+
+    before do
+      Rainbow.enabled = true # Ensure colors are applied in tests
+    end
 
     describe "#initialize(level: INFO)" do
       it "provide a default INFO verbosity level" do

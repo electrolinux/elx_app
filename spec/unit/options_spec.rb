@@ -33,5 +33,13 @@ RSpec.describe ElxApp::Options do
       parser.parse!(["--log", "output.log"])
       expect(options.log_file).to eq "output.log"
     end
+
+    it "raise if both verbose and quiet options are given" do
+      parser = OptionParser.new
+      options.define_options(parser)
+      expect do
+        parser.parse!(["-v", "-q"])
+      end.to raise_error(OptionParser::InvalidOption, /Cannot combine --verbose and --quiet/)
+    end
   end
 end

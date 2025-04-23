@@ -52,34 +52,46 @@ module ElxApp
 
     # rubocop:disable Metrics/MethodLength, Metrics/AbcSize
     def define_generic_options(parser)
+      log_default = Rainbow("Default [#{default_log}]").yellow
+      verbose_or_quiet = "Cannot combine --verbose and --quiet"
+
       parser.on_tail("-h", "--help", "Show this help message") do
         puts parser
         help_footer if respond_to?(:help_footer)
-        quit
+        ElxApp.app_quit(status_code: 0)
       end
-      log_default = Rainbow("Default [#{default_log}]").yellow
-      parser.on_tail("-v", "--verbose", "Show more messages") { @output_level = "verbose" }
-      parser.on_tail("-q", "--quiet", "Suppress most output") { @output_level = "quiet" }
+
+      parser.on_tail("-v", "--verbose", "Show more messages") do
+        raise OptionParser::InvalidOption, verbose_or_quiet if @output_level == "quiet"
+
+        @output_level = "verbose"
+      end
+      parser.on_tail("-q", "--quiet", "Suppress most output") do
+        raise OptionParser::InvalidOption, verbose_or_quiet if @output_level == "verbose"
+
+        @output_level = "quiet"
+      end
+
       parser.on_tail("--log [FILE]", "Write logs to FILE. #{log_default}") do |file|
         @log_file = file || @default_log
+        ensure_writable_path(File.dirname(@log_file))
         @log = true
       end
-      parser.on("--log-level LEVEL", %w[DEBUG INFO WARN ERROR FATAL], "Log level") do |level|
+
+      parser.on("--log-level LEVEL", "Log level (DEBUG, INFO, WARN, ERROR, FATAL)") do |level|
+        valid_levels = %w[DEBUG INFO WARN ERROR FATAL]
+        unless valid_levels.include?(level)
+          raise OptionParser::InvalidOption, "Invalid log level: #{level}. Must be one of #{valid_levels.join(", ")}"
+        end
+
         @log_level = Logger.const_get(level)
       end
+
       parser.on_tail("-V", "--version", "Show version") do
         puts @version
-        quit
+        ElxApp.app_quit(status_code: 0)
       end
     end
     # rubocop:enable Metrics/MethodLength, Metrics/AbcSize
-
-    def quit(status_code = 0)
-      exit status_code unless skip_exit
-    end
-
-    def skip_exit
-      ENV["APP_ENV"] == "test" || File.basename($PROGRAM_NAME) == "console"
-    end
   end
 end

@@ -9,11 +9,22 @@ module ElxApp
   # Any CLI Application should be able to log
   #
   module Log
-    # rubocop:disable Metrics/MethodLength, Metrics/AbcSize
-    def with_logging(description, level: :info, log_return: false)
-      raise "Log::with_logging: No block given" unless block_given?
-      raise "Logger not initialized" unless logger.respond_to?(:add)
+    def with_logging(description, level: :info, log_return: false, &)
+      validate_logger
+      raise StandardError, "Log::with_logging: No block given" unless block_given?
 
+      execute_with_logging(description, level: level, log_return: log_return, &)
+    end
+
+    private
+
+    def validate_logger
+      return if logger&.respond_to?(:add)
+
+      raise StandardError, "Logger not initialized"
+    end
+
+    def execute_with_logging(description, level:, log_return:)
       logger.send(level, ">>> Run '#{description}'")
       start_time = Time.now
       return_value = yield
@@ -27,11 +38,10 @@ module ElxApp
       logger.error("!!! Failed '#{description}' - #{e}")
       raise
     end
-    # rubocop:enable Metrics/MethodLength, Metrics/AbcSize
   end
 end
 
-# Helper class to simplify unit tests around `log`
+# Helper class to simplify console/unit tests around `log`
 class QuickLog
   include ElxApp::Log
   attr_reader :logger
@@ -39,4 +49,10 @@ class QuickLog
   def initialize(logger: nil, logfile: nil)
     @logger = logger || Logger.new(logfile || $stdout)
   end
+end
+
+# Helper class to simplify unit tests around `log`
+class NilLog
+  include ElxApp::Log
+  attr_reader :logger
 end

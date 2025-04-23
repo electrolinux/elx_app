@@ -1,6 +1,8 @@
 #!/usr/bin/env ruby
 # frozen_string_literal: true
 
+require "rainbow"
+
 require "elx_app/application"
 require "elx_app/options"
 
@@ -27,6 +29,12 @@ def main
   app.parse(ARGV)
   app.run
   display_options options
+rescue ElxApp::ExitError => e
+  exit e.status_code
+rescue StandardError => e
+  app.logger&.error("Error: #{e.message}")
+  puts Rainbow(e.message).red.bright
+  ElxApp.app_quit(status_code: 1)
 end
 
 main

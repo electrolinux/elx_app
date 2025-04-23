@@ -24,6 +24,10 @@ module ElxApp
       path_writable?(File.dirname(path))
     end
 
+    def file_writable?(file)
+      File.writable?(file) || path_writable?(File.dirname(file))
+    end
+
     def ensure_writable_path(path)
       raise Error, "Invalid path (nil) given to '#{__method__}'" if path.nil?
 

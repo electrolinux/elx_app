@@ -21,3 +21,7 @@ Style/StringLiteralsInInterpolation:
 
 Layout/LineLength:
   Max: 120
+
+RSpec/MessageSpies:
+  Enabled: true
+  EnforcedStyle: receive

@@ -13,7 +13,7 @@ require "elx_app/options"
 class LsCat < ElxApp::Application
   class FileCommandError < ElxApp::Error
     def initialize(msg = "The 'file' command is required but not found")
-      super(msg)
+      super
     end
   end
 
@@ -68,7 +68,7 @@ class LsCat < ElxApp::Application
     end
   rescue ElxApp::Error => e
     logger.error e.message
-    options.quit(1)
+    ElxApp.app_quit(status_code: 1)
   end
 
   private
@@ -93,14 +93,15 @@ class LsCat < ElxApp::Application
   def expand_patterns(patterns)
     files = []
     patterns.each do |pattern|
-      # logger.debug "Expanding pattern: #{pattern}" if options.verbose
+      logger.debug "Expanding pattern: #{pattern}"
       glob_flags = options.recursive ? File::FNM_PATHNAME : 0
       Dir.glob(pattern, glob_flags).each do |path|
-        # logger.info "Processing #{path}" unless options.verbose
+        logger.info "Processing #{path}"
         if text_file?(path)
           files << path
         else
-          # logger.info "Skipping '#{path}': not a text file (#{`file #{Shellwords.shellescape(path)} 2>/dev/null`.chomp})" if options.verbose
+          file_result = `file #{Shellwords.shellescape(path)} 2>/dev/null`.chomp
+          logger.info "Skipping '#{path}': not a text file (#{file_result})"
         end
       end
     end
@@ -165,6 +166,12 @@ def main
   end
   app.parse(ARGV)
   app.run
+rescue ElxApp::ExitError => e
+  exit e.status_code
+rescue StandardError => e
+  app.logger&.error("Error: #{e.message}")
+  puts Rainbow(e.message).red.bright
+  ElxApp.app_quit(status_code: 1)
 end
 
 main

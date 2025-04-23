@@ -24,17 +24,18 @@ module ElxApp
       app.new(options: options, logger: logger, config: config)
     rescue Error => e
       puts Rainbow("Error: #{e.message}").red
-      quit
+      ElxApp.app_quit
     end
 
     def initialize(options: nil, logger: nil, config: nil)
+      raise ArgumentError, "options must be an ElxApp::Options instance" unless options.nil? || options.is_a?(Options)
+
       @options = options || Options.new
       @logger = logger || create_default_logger
       @config = config || Config.new
       @args = []
     end
 
-    # rubocop:disable Metrics/MethodLength
     def parse(argv)
       # The options specified on the command line will be collected in
       # *options*.
@@ -46,12 +47,11 @@ module ElxApp
       rescue StandardError => e
         puts Rainbow(e.message).red
         puts parser
-        quit
+        ElxApp.app_quit
       end
       call_parse_listener(options, opt_parser)
       options
     end
-    # rubocop:enable Metrics/MethodLength
 
     def call_parse_listener(options, opt_parser)
       begin
@@ -59,21 +59,13 @@ module ElxApp
       rescue StandardError => e
         puts Rainbow(e.message).red
         puts opt_parser
-        quit
+        ElxApp.app_quit
       end
       options
     end
 
     def run
       raise NotImplementedError, "Subclasses must implement `run`"
-    end
-
-    def quit(status_code: 1)
-      exit status_code unless skip_exit
-    end
-
-    def skip_exit
-      ENV["APP_ENV"] == "test" || File.basename($PROGRAM_NAME) == "console"
     end
 
     private

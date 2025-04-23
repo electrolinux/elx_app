@@ -1,5 +1,14 @@
 ## [Unreleased]
 
+## [0.1.9] - 2025-04-23
+
+- Add a new `ElxApp::ExitError` class, along with a new `ElxApp::app_quit` method
+- Fixed `ElxApp::Log` to properly handle invalid and `nil` loggers, raising `"Logger not initialized"` as expected.
+- Added `NilLog` test helper class to simplify `nil` logger tests.
+- Enhanced `ElxApp::Application` with better default logger creation and option validation.
+- Updated test suite to ensure robust logging behavior across edge cases.
+- Minor RuboCop compliance improvements in test files.
+
 ## [0.1.8] - 2025-04-22
 
 - back to **opinionated framework**
