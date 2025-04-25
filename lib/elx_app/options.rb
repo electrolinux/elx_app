@@ -4,6 +4,7 @@ require "logger"
 require "optparse"
 require "rainbow"
 
+require "elx_app"
 require "elx_app/path_utils"
 
 module ElxApp
@@ -17,15 +18,15 @@ module ElxApp
                 :log, :log_file, :log_level, :default_log
 
     def initialize(app: nil, version: nil, usage: nil, banner: nil)
-      @app = app || File.basename($PROGRAM_NAME, File.extname($PROGRAM_NAME))
-      @version = version || "0.1.0"
-      @usage = usage || default_usage
-      @banner = banner || default_banner
+      @app          = app || File.basename($PROGRAM_NAME, File.extname($PROGRAM_NAME))
+      @version      = version || "0.1.0"
+      @usage        = usage || default_usage
+      @banner       = banner || default_banner
       @output_level = "info"
-      @log = false
-      @log_file = nil
-      @log_level = "info"
-      @default_log = File.join(log_path(@app), "#{@app}.log")
+      @log          = false
+      @log_file     = nil
+      @log_level    = "INFO"
+      @default_log  = File.join(log_path(@app), "#{@app}.log")
     end
 
     def default_usage
@@ -59,6 +60,7 @@ module ElxApp
         puts parser
         help_footer if respond_to?(:help_footer)
         ElxApp.app_quit(status_code: 0)
+        # exit 0
       end
 
       parser.on_tail("-v", "--verbose", "Show more messages") do
@@ -72,19 +74,25 @@ module ElxApp
         @output_level = "quiet"
       end
 
-      parser.on_tail("--log [FILE]", "Write logs to FILE. #{log_default}") do |file|
-        @log_file = file || @default_log
-        ensure_writable_path(File.dirname(@log_file))
+      parser.on_tail("--log", "Write logs to defined log-file. #{log_default}") do
+        @log_file ||= @default_log
         @log = true
       end
 
-      parser.on("--log-level LEVEL", "Log level (DEBUG, INFO, WARN, ERROR, FATAL)") do |level|
+      parser.on_tail("--log-file FILE", "Write logs to FILE. #{log_default}") do |file|
+        @log_file = validate_log_file(file)
+        @log = true
+      end
+
+      parser.on_tail("--log-level LEVEL", "Log level (DEBUG, INFO, WARN, ERROR, FATAL)") do |level|
         valid_levels = %w[DEBUG INFO WARN ERROR FATAL]
-        unless valid_levels.include?(level)
+        unless valid_levels.include?(level.upcase)
           raise OptionParser::InvalidOption, "Invalid log level: #{level}. Must be one of #{valid_levels.join(", ")}"
         end
 
-        @log_level = Logger.const_get(level)
+        @log_level = Logger.const_get(level.upcase)
+        @log = true
+        # ensure_logger_options
       end
 
       parser.on_tail("-V", "--version", "Show version") do
@@ -93,5 +101,22 @@ module ElxApp
       end
     end
     # rubocop:enable Metrics/MethodLength, Metrics/AbcSize
+
+    def error!(message)
+      puts Rainbow(message).red.bright
+      puts parser
+      help_footer if respond_to?(:help_footer)
+      ElxApp.app_quit(status_code: 1)
+    end
+
+    def validate_log_file(file)
+      return file if File.writable?(file)
+
+      unless path_writable?(File.dirname(file))
+        raise OptionParser::InvalidOption, "Invalid log_file: #{file}. File or dir is not writable"
+      end
+
+      file
+    end
   end
 end

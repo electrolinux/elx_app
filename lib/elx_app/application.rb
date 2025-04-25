@@ -7,6 +7,7 @@ require "rainbow"
 require "elx_app/config"
 require "elx_app/listener"
 require "elx_app/options"
+require "elx_app/path_utils"
 
 module ElxApp
   ##
@@ -14,6 +15,8 @@ module ElxApp
   #
   class Application
     extend Listener
+
+    include PathUtils
 
     attr_reader :options, :logger, :config
     attr_accessor :args
@@ -31,9 +34,9 @@ module ElxApp
       raise ArgumentError, "options must be an ElxApp::Options instance" unless options.nil? || options.is_a?(Options)
 
       @options = options || Options.new
-      @logger = logger || create_default_logger
-      @config = config || Config.new
-      @args = []
+      @logger  = logger
+      @config  = config || Config.new
+      @args    = []
     end
 
     def parse(argv)
@@ -43,11 +46,9 @@ module ElxApp
         options.define_options(parser)
         parser.parse!(argv)
         @args = argv
-        update_logger
+        configure_logger if options.log
       rescue StandardError => e
-        puts Rainbow(e.message).red
-        puts parser
-        ElxApp.app_quit
+        exit_parser(parser, e.message)
       end
       call_parse_listener(options, opt_parser)
       options
@@ -57,9 +58,7 @@ module ElxApp
       begin
         @parse_listener&.call(self, options, @args)
       rescue StandardError => e
-        puts Rainbow(e.message).red
-        puts opt_parser
-        ElxApp.app_quit
+        exit_parser(opt_parser, e.message)
       end
       options
     end
@@ -70,12 +69,17 @@ module ElxApp
 
     private
 
-    def create_default_logger
-      Logger.new(options.log_file || $stdout)
+    def configure_logger
+      ensure_writable_path(File.dirname(options.log_file)) if options.log_file
+      @logger ||= Logger.new(options.log_file)
+      @logger.level = options.log_level
     end
 
-    def update_logger
-      logger.level = options.log_level
+    def exit_parser(parser, message)
+      puts Rainbow(message).red
+      @logger&.warn("Application quit during `parse`: #{message}")
+      puts parser
+      ElxApp.app_quit
     end
   end
 end

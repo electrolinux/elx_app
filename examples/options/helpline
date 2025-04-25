@@ -4,7 +4,7 @@
 require "elx_app/application"
 require "elx_app/options"
 
-require_relative "display_options"
+require_relative "../lib/examples"
 
 # Simple options usage
 class HelplineOptionDemo < ElxApp::Application
@@ -20,11 +20,11 @@ end
 
 def main
   usage = "show simple helpline usage\nUsage: helpline [options] [<args>...]"
-  options = ElxApp::Options.new(app: "helpline", usage: usage, version: "1.2.3")
+  options = Examples::Options.new(app: "helpline", usage: usage, version: "1.2.3")
   app = HelplineOptionDemo.new(options: options)
   app.parse(ARGV)
   app.run
-  display_options options
+  Examples.show_options options if options.show_options
 end
 
 main

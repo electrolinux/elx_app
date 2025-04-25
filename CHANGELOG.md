@@ -1,5 +1,14 @@
 ## [Unreleased]
 
+## [0.1.10] - 2025-04-25
+
+- Improved log related options in `ElxApp::Options`
+- Improved `ElxApp::Application.parse` method
+- Improved examples:
+  - Avoid using `ElxApp.app_quit`  in `main` methods
+  - Add a new `examples/lib/examples.rb` helper
+- New `cidr` application example
+
 ## [0.1.9] - 2025-04-23
 
 - Add a new `ElxApp::ExitError` class, along with a new `ElxApp::app_quit` method

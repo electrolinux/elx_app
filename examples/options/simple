@@ -6,7 +6,7 @@ require "rainbow"
 require "elx_app/application"
 require "elx_app/options"
 
-require_relative "display_options"
+require_relative "../lib/examples"
 
 # Simple options usage
 class SimpleOptionDemo < ElxApp::Application
@@ -21,20 +21,20 @@ class SimpleOptionDemo < ElxApp::Application
 end
 
 def main
-  options = ElxApp::Options.new(app: "simple", usage: "simple [options] <args,...>", version: "1.2.3")
+  options = Examples::Options.new(usage: "simple [options] <args,...>", version: "1.2.3")
   app = SimpleOptionDemo.new(options: options)
   app.on_parse do |_o, _options, args|
     raise "Please provide some arguments" unless args.any?
   end
   app.parse(ARGV)
   app.run
-  display_options options
+  Examples.show_options options if options.show_options
 rescue ElxApp::ExitError => e
   exit e.status_code
 rescue StandardError => e
   app.logger&.error("Error: #{e.message}")
   puts Rainbow(e.message).red.bright
-  ElxApp.app_quit(status_code: 1)
+  exit 1
 end
 
 main

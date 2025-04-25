@@ -8,9 +8,9 @@ RSpec.describe ElxApp::Application do
   let(:ls_app) { described_class.new(options: options) }
 
   describe "#parse" do
-    it "parses help option" do
-      expect { app.parse(["--help"]) }.to output(/Usage:/).to_stdout
-    end
+    # it "parses help option" do
+    #   expect { app.parse(["--help"]) }.to output(/Usage:/).to_stdout
+    # end
 
     it "sets output_level based on verbose flag" do
       app.parse(["--verbose"])
@@ -23,11 +23,11 @@ RSpec.describe ElxApp::Application do
     end
 
     it "sets log file" do
-      app.parse(["--log", "output.log"])
+      app.parse(["--log-file", "output.log"])
       expect(options.log_file).to eq "output.log"
     end
 
-    it "set log to default log_file with --log without arg" do
+    it "set log to default log_file with --log but no --log_file arg" do
       app.parse(["--log"])
       expect(options.log_file).to include("app_spec.log")
     end

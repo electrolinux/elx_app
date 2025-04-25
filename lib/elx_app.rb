@@ -1,7 +1,10 @@
 # frozen_string_literal: true
 
+require "rainbow"
+
 require_relative "elx_app/application"
 require_relative "elx_app/config"
+require_relative "elx_app/listener"
 require_relative "elx_app/log"
 require_relative "elx_app/options"
 require_relative "elx_app/path_utils"
@@ -21,12 +24,14 @@ module ElxApp
 
   # Raised when the application needs to exit with a specific status code.
   class ExitError < StandardError
-    attr_reader :status_code
+    attr_reader :status_code, :message
 
     # @param status_code [Integer] The exit status code (default: 1)
-    def initialize(status_code = 1)
+    # @param message [String] Exit status message
+    def initialize(status_code = 1, message = nil)
       @status_code = status_code
-      super("Exiting with status #{status_code}")
+      @message = message || "Exiting with status #{status_code}"
+      super(message)
     end
   end
 
@@ -74,10 +79,10 @@ module ElxApp
   # @param status_code [Integer] The exit status code (default: 1)
   # @return [void]
   # @raise [ExitError] Unless in test or console mode
-  def self.app_quit(status_code: 1)
+  def self.app_quit(status_code: 1, message: nil)
     return if skip_exit
 
-    raise ExitError, status_code
+    raise ExitError, status_code, message
   end
 
   # Checks if the application should skip exiting (e.g., in tests or console).
