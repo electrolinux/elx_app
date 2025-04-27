@@ -23,17 +23,16 @@ module ElxApp
   class LoaderKeyNotFoundError < Error; end
 
   # Raised when the application needs to exit with a specific status code.
+  # rubocop:disable Lint/MissingSuper
   class ExitError < StandardError
-    attr_reader :status_code, :message
-
     # @param status_code [Integer] The exit status code (default: 1)
     # @param message [String] Exit status message
     def initialize(status_code = 1, message = nil)
-      @status_code = status_code
-      @message = message || "Exiting with status #{status_code}"
-      super(message)
+      Rainbow(message).red.bright if status_code && message
+      exit status_code
     end
   end
+  # rubocop:enable Lint/MissingSuper
 
   # Path-related errors
   class PathError < Error

@@ -13,13 +13,14 @@ end
 desc "Overrides the default release task to prevent public gem releases"
 task :release do
   puts "Releasing gem version #{ElxApp::VERSION} to Git repository only..."
-  Rake::Task["release"].invoke # Run the default release task
+  Rake::Task["release"].invoke
   puts "Released version #{ElxApp::VERSION} to Git repository."
 end
 
 require "rspec/core/rake_task"
 RSpec::Core::RakeTask.new(:spec) do |task|
-  task.verbose = false # Suppresses the command output
+  task.pattern = "spec/{unit,integration}/**/*_spec.rb"
+  task.verbose = false
 end
 
 require "rubocop/rake_task"

@@ -17,31 +17,19 @@ class CidrApp < ElxApp::Application
   include ElxApp::Log
 
   def initialize(options:)
-    super(options: options, logger: nil) # Pass nil to avoid default logger
+    super(options: options, logger: nil)
     @display = ElxApp::Display.new(level: options.output_level)
-    @logger = nil # Explicitly set to nil to override any default
-    @logger = create_logger if options.log # Only create logger if --log is specified
   end
 
   def run
     raise "Please provide an IP address with mask (e.g., 192.168.1.0/24)" unless args.any?
 
     addr = args.first
-    with_logging("Processing CIDR for #{addr}") { show(addr) } if logger
+    with_logging("Processing CIDR for #{addr}", log_error: false) { show(addr) } if logger
     show(addr) unless logger
   end
 
   private
-
-  def create_logger
-    Logger.new(options.log_file || options.default_log).tap do |log|
-      log.level = options.log_level
-    end
-  end
-
-  def update_logger
-    logger.level = options.log_level if logger # Only update if logger exists
-  end
 
   def show(ipaddr)
     addr, mask = ip_split(ipaddr)
@@ -51,7 +39,7 @@ class CidrApp < ElxApp::Application
     keys = %w[ip netmask network broadcast count first last]
     len = keys.reduce(0) { |len, key| [key.length, len].max }
 
-    values = [
+    values = {
       "ip" => ipaddr,
       "netmask" => mask_len_to_ip(mask),
       "network" => ip.to_s,
@@ -59,12 +47,10 @@ class CidrApp < ElxApp::Application
       "count" => 2**(32 - mask),
       "first" => range.first.to_s,
       "last" => range.last.to_s
-    ]
+    }
 
     keys.each { |key| display(key, len, values[key]) }
   end
-
-  def values(); end
 
   def display(name, len, value)
     @display.info(color: true) { "#{Rainbow(name.ljust(len)).green}: #{Rainbow(value).yellow}" }
@@ -72,7 +58,7 @@ class CidrApp < ElxApp::Application
 
   def ip_split(ipaddr)
     addr, mask = ipaddr.split("/")
-    mask = ip_mask_len_from_addr(addr) if mask.nil? # Only apply if no mask provided
+    mask = ip_mask_len_from_addr(addr) if mask.nil?
     mask = ip_mask_len_from_mask(mask) if mask.is_a?(String)
     [addr, mask]
   end
@@ -83,7 +69,7 @@ class CidrApp < ElxApp::Application
     return 16 if first == 172 && (16..31).include?(second)
     return 16 if first == 192 && second == 168
 
-    24 # Default to /24 instead of /32 for broader compatibility
+    24
   end
 
   def ip_mask_len_from_mask(mask)
@@ -109,11 +95,11 @@ class CidrApp < ElxApp::Application
 end
 
 def main
-  usage   = "Display IP network information\nUsage: cidr [options] <ip/mask>"
+  usage = "Display IP network information\nUsage: cidr [options] <ip/mask>"
   options = Examples::Options.new(app: "cidr", usage: usage, version: "1.0.0")
   app = CidrApp.new(options: options)
   app.on_parse do |_parser, _opts, args|
-    options.error!("Missing ip or ip/mask argument") unless args.any?
+    raise "Missing ip or ip/mask argument" unless args.any?
   end
   app.parse(ARGV)
   app.run
@@ -123,7 +109,7 @@ rescue ElxApp::ExitError => e
 rescue StandardError => e
   app.logger&.error("Error: #{e.message}")
   puts Rainbow(e.message).red.bright
-  exit 1 # Exit directly to avoid backtrace
+  exit 1
 end
 
 main if $PROGRAM_NAME == __FILE__

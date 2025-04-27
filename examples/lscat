@@ -93,15 +93,15 @@ class LsCat < ElxApp::Application
   def expand_patterns(patterns)
     files = []
     patterns.each do |pattern|
-      logger.debug "Expanding pattern: #{pattern}"
+      logger&.debug "Expanding pattern: #{pattern}"
       glob_flags = options.recursive ? File::FNM_PATHNAME : 0
       Dir.glob(pattern, glob_flags).each do |path|
-        logger.info "Processing #{path}"
+        logger&.info "Processing #{path}"
         if text_file?(path)
           files << path
         else
           file_result = `file #{Shellwords.shellescape(path)} 2>/dev/null`.chomp
-          logger.info "Skipping '#{path}': not a text file (#{file_result})"
+          logger&.info "Skipping '#{path}': not a text file (#{file_result})"
         end
       end
     end
@@ -133,7 +133,7 @@ class LsCat < ElxApp::Application
       display_file_plain(path)
     end
   rescue Errno::ENOENT, Errno::EACCES => e
-    logger.error "Failed to process '#{path}': #{e.message}"
+    logger&.error "Failed to process '#{path}': #{e.message}"
   end
 
   def display_file_plain(path)

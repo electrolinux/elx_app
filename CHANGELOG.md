@@ -1,5 +1,11 @@
 ## [Unreleased]
 
+## [0.1.11] - 2025-04-26
+
+- starting integration testing
+- simplified `ExitError` class (always call exit)
+- improved `Log` to prevent double log on error
+
 ## [0.1.10] - 2025-04-25
 
 - Improved log related options in `ElxApp::Options`

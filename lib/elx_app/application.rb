@@ -48,7 +48,7 @@ module ElxApp
         @args = argv
         configure_logger if options.log
       rescue StandardError => e
-        exit_parser(parser, e.message)
+        exit_parser(parser, message: e.message)
       end
       call_parse_listener(options, opt_parser)
       options
@@ -58,7 +58,7 @@ module ElxApp
       begin
         @parse_listener&.call(self, options, @args)
       rescue StandardError => e
-        exit_parser(opt_parser, e.message)
+        exit_parser(opt_parser, message: e.message)
       end
       options
     end
@@ -75,11 +75,12 @@ module ElxApp
       @logger.level = options.log_level
     end
 
-    def exit_parser(parser, message)
-      puts Rainbow(message).red
-      @logger&.warn("Application quit during `parse`: #{message}")
+    def exit_parser(parser, message: nil, status_code: 0)
+      puts Rainbow(message).red.bright if message
+      @logger&.warn("Application quit during `parse`: #{message}") if message
       puts parser
-      ElxApp.app_quit
+      # don't send the message or it will be displayed again
+      ElxApp.app_quit(status_code: status_code)
     end
   end
 end

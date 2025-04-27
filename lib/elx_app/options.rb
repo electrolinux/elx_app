@@ -60,7 +60,6 @@ module ElxApp
         puts parser
         help_footer if respond_to?(:help_footer)
         ElxApp.app_quit(status_code: 0)
-        # exit 0
       end
 
       parser.on_tail("-v", "--verbose", "Show more messages") do
@@ -74,7 +73,7 @@ module ElxApp
         @output_level = "quiet"
       end
 
-      parser.on_tail("--log", "Write logs to defined log-file. #{log_default}") do
+      parser.on_tail("--log", "Write logs to specified (or default) log-file.") do
         @log_file ||= @default_log
         @log = true
       end
@@ -92,7 +91,6 @@ module ElxApp
 
         @log_level = Logger.const_get(level.upcase)
         @log = true
-        # ensure_logger_options
       end
 
       parser.on_tail("-V", "--version", "Show version") do
@@ -101,13 +99,6 @@ module ElxApp
       end
     end
     # rubocop:enable Metrics/MethodLength, Metrics/AbcSize
-
-    def error!(message)
-      puts Rainbow(message).red.bright
-      puts parser
-      help_footer if respond_to?(:help_footer)
-      ElxApp.app_quit(status_code: 1)
-    end
 
     def validate_log_file(file)
       return file if File.writable?(file)
