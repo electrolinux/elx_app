@@ -35,31 +35,28 @@ module ElxApp
 
       @options = options || Options.new
       @logger  = logger
-      @config  = config || Config.new
+      @config  = config || Config.new # Default to empty config, will be updated in parse if needed
       @args    = []
     end
 
     def parse(argv)
-      # The options specified on the command line will be collected in
-      # *options*.
       opt_parser = OptionParser.new do |parser|
         options.define_options(parser)
         parser.parse!(argv)
         @args = argv
         configure_logger if options.log
+        initialize_config if options.config
       rescue StandardError => e
         exit_parser(parser, message: e.message)
       end
       call_parse_listener(options, opt_parser)
-      options
     end
 
     def call_parse_listener(options, opt_parser)
-      begin
-        @parse_listener&.call(self, options, @args)
-      rescue StandardError => e
-        exit_parser(opt_parser, message: e.message)
-      end
+      @parse_listener&.call(self, options, @args)
+      options
+    rescue StandardError => e
+      exit_parser(opt_parser, message: e.message)
       options
     end
 
@@ -68,6 +65,18 @@ module ElxApp
     end
 
     private
+
+    def initialize_config
+      return @config unless options.config && options.config_file
+
+      ensure_readable_path(File.dirname(options.config_file))
+      @config = Config.from_file(options.config_file)
+      @logger&.debug("Loaded configuration: #{@config.to_h.inspect}")
+      @config
+    rescue StandardError => e
+      @logger&.error("Failed to load configuration: #{e.message}")
+      raise Error, "Failed to load configuration: #{e.message}"
+    end
 
     def configure_logger
       ensure_writable_path(File.dirname(options.log_file)) if options.log_file
@@ -79,7 +88,6 @@ module ElxApp
       puts Rainbow(message).red.bright if message
       @logger&.warn("Application quit during `parse`: #{message}") if message
       puts parser
-      # don't send the message or it will be displayed again
       ElxApp.app_quit(status_code: status_code)
     end
   end

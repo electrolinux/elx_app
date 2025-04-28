@@ -5,7 +5,7 @@ require "logger"
 require "elx_app"
 
 module ElxApp
-  #
+  ##
   # Any CLI Application should be able to log
   #
   module Log
@@ -26,9 +26,9 @@ module ElxApp
 
     def execute_with_logging(description, level:, log_return:, log_error:)
       logger.send(level, ">>> Run '#{description}'")
-      start_time = Time.now
+      start_time   = Time.now
       return_value = yield
-      elapsed = Time.now - start_time
+      elapsed      = Time.now - start_time
       logger.send(level, "<<< Return #{return_value} (#{elapsed.round(3)}s)") if log_return
       return_value
     rescue SystemCallError => e

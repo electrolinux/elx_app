@@ -91,21 +91,22 @@ class LsCat < ElxApp::Application
   end
 
   def expand_patterns(patterns)
-    files = []
-    patterns.each do |pattern|
-      logger&.debug "Expanding pattern: #{pattern}"
-      glob_flags = options.recursive ? File::FNM_PATHNAME : 0
-      Dir.glob(pattern, glob_flags).each do |path|
-        logger&.info "Processing #{path}"
-        if text_file?(path)
-          files << path
-        else
-          file_result = `file #{Shellwords.shellescape(path)} 2>/dev/null`.chomp
-          logger&.info "Skipping '#{path}': not a text file (#{file_result})"
-        end
+    patterns.flat_map { |pattern| expand_pattern(pattern) }.sort.uniq
+  end
+
+  def expand_pattern(pattern)
+    logger&.debug "Expanding pattern: #{pattern}"
+    glob_flags = options.recursive ? File::FNM_PATHNAME : 0
+    Dir.glob(pattern, glob_flags).select do |path|
+      logger&.info "Processing #{path}"
+      if text_file?(path)
+        true
+      else
+        file_result = `file #{Shellwords.shellescape(path)} 2>/dev/null`.chomp
+        logger&.info "Skipping '#{path}': not a text file (#{file_result})"
+        false
       end
     end
-    files.sort.uniq
   end
 
   def text_file?(path)

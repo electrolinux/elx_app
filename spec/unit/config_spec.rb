@@ -6,6 +6,7 @@ CFG_PATH = "spec/support/config"
 CFG_MAIN = "main.yml"
 CFG_ONE  = "loader_one.yml"
 CFG_TWO  = "loader_two.yml"
+CFG_FOO  = "foobar.yml"
 CFG_BAD1 = "bad1.yml"
 CFG_BAD2 = "bad2.yml"
 CFG_BAD3 = "bad3.yml"
@@ -73,6 +74,13 @@ def create_demo_config
     - item one
     - item two
   YML5
+
+  foobar_cfg = File.join(CFG_PATH, CFG_FOO)
+  File.write(foobar_cfg, <<~YML6)
+    ---
+    foo:
+      bar: baz
+  YML6
 end
 # rubocop:enable Metrics/MethodLength
 
@@ -87,9 +95,9 @@ RSpec.describe ElxApp::Config do
     create_demo_config
   end
 
-  # after do
-  #   FileUtils.rm_rf(cfg_path)
-  # end
+  after do
+    FileUtils.rm_rf("#{cfg_path}/*")
+  end
 
   describe "#get" do
     it "retrieves nested keys" do

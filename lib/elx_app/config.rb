@@ -1,21 +1,24 @@
 # frozen_string_literal: true
 
 require "yaml"
+require "elx_app/path_utils"
 
 module ElxApp
-  #
+  ##
   # Base class for any CLI Application config
   #
   class Config
+    include PathUtils
+
     attr_reader :settings, :loaders
 
     FILE_LOADER_PREFIX = "file:"
     VAR_CONFIGFILE = "configfile"
 
     def initialize(settings = {}, app: nil, default_settings: nil)
-      @app = app || File.basename($PROGRAM_NAME, File.extname($PROGRAM_NAME))
+      @app      = app || File.basename($PROGRAM_NAME, File.extname($PROGRAM_NAME))
       @settings = default_settings&.deep_merge(settings) || settings
-      @loaders = {}
+      @loaders  = {}
       resolve_loaders(@settings)
     end
 
@@ -35,8 +38,17 @@ module ElxApp
       end
     end
 
+    def self.new_from_file(path)
+      new.ensure_writable_file(path)
+
+      new.tap do |cfg|
+        cfg.set("path", File.dirname(path))
+        cfg.set("configfile", path)
+      end
+    end
+
     def key?(key)
-      keys = key.to_s.split(".")
+      keys  = key.to_s.split(".")
       value = keys.reduce(settings) { |h, k| h&.dig(k) } || false
       !!value
     end
@@ -87,15 +99,6 @@ module ElxApp
 
     def file_loader?(value)
       value.is_a?(String) && value.start_with?(FILE_LOADER_PREFIX)
-    end
-
-    def new_from_file(path)
-      raise PathNotWritableError, path unless file_writable?(path)
-
-      new.tap do |cfg|
-        cfg.set("path", File.dirname(path))
-        cfg.set("configfile", path)
-      end
     end
 
     def resolve_loaders(hash, prefix = "")

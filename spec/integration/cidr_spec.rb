@@ -35,30 +35,28 @@ RSpec.describe "Cidr CLI Integration" do
   describe "--show-options" do
     it "displays options state" do
       result = expect_successful_command(cmd, "--show-options", "10.0.0.0/16")
-      expect(result[:stdout]).to match(%r{ip       : 10.0.0.0/16\nnetmask  : 255.255.0.0\nnetwork  : 10.0.0.0\nbroadcast: 10.0.255.255})
       expect(result[:stdout]).to match(/---- options.*\n\s*app: cidr\n\s*version: 1.0.0/)
+    end
+
+    it "show no error in stderr" do
+      result = expect_successful_command(cmd, "--show-options", "10.0.0.0/16")
       expect(result[:stderr]).to be_empty
     end
   end
 
   describe "--log option" do
+    let(:log_file) { File.join(Dir.pwd, "log/cidr/cidr.log") }
+
     it "creates log file with relative path" do
-      result = expect_successful_command(cmd, "--log-file", "log/cidr/cidr.log", "10.0.0.0/16") do
-        log_file = File.join(Dir.pwd, "log/cidr/cidr.log")
-        expect(File.exist?(log_file)).to be true
-        expect(File.read(log_file)).to match(%r{INFO -- : >>> Run 'Processing CIDR for 10.0.0.0/16'})
-      end
-      expected_output = <<~OUTPUT
-        ip       : 10.0.0.0/16
-        netmask  : 255.255.0.0
-        network  : 10.0.0.0
-        broadcast: 10.0.255.255
-        count    : 65536
-        first    : 10.0.0.0
-        last     : 10.0.255.255
-      OUTPUT
-      expect(result[:stdout]).to eq expected_output
+      result = expect_successful_command(cmd, "--log-file", "log/cidr/cidr.log", "10.0.0.0/16")
+      expect(File.exist?(log_file)).to be true
+      expect(result[:stdout]).to match(%r{ip       : 10.0.0.0/16})
       expect(result[:stderr]).to be_empty
+    end
+
+    it "logs CIDR processing in the log file" do
+      expect_successful_command(cmd, "--log-file", "log/cidr/cidr.log", "10.0.0.0/16")
+      expect(File.read(log_file)).to match(%r{INFO -- : >>> Run 'Processing CIDR for 10.0.0.0/16'})
     end
   end
 

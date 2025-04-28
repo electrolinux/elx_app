@@ -10,7 +10,7 @@ AllCops:
   Exclude:
     - "app_templates/**/*"
     - "apps/**/*"
-    - "bin/basic_tests.rb"
+    - "bin/__*"
 
 Style/StringLiterals:
   Enabled: true

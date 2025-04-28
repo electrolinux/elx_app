@@ -8,33 +8,35 @@ require "elx_app"
 require "elx_app/path_utils"
 
 module ElxApp
-  #
+  ##
   # Base class for any CLI Application to manage OptParser
   #
   class Options
     include PathUtils
 
     attr_reader :app, :version, :usage, :banner, :output_level,
-                :log, :log_file, :log_level, :default_log
+                :log, :log_file, :log_level, :default_log,
+                :config, :config_file, :default_config
 
     def initialize(app: nil, version: nil, usage: nil, banner: nil)
-      @app          = app || File.basename($PROGRAM_NAME, File.extname($PROGRAM_NAME))
-      @version      = version || "0.1.0"
-      @usage        = usage || default_usage
-      @banner       = banner || default_banner
-      @output_level = "info"
-      @log          = false
-      @log_file     = nil
-      @log_level    = "INFO"
-      @default_log  = File.join(log_path(@app), "#{@app}.log")
+      @app            = app || File.basename($PROGRAM_NAME, File.extname($PROGRAM_NAME))
+      @version        = version || "0.1.0"
+      @usage          = usage || default_usage
+      @banner         = banner || default_banner
+      @output_level   = "info"
+      @log            = false
+      @log_file       = nil
+      @log_level      = "INFO"
+      @default_log    = File.join(log_path(@app), "#{@app}.log")
+      @config         = false
+      @config_file    = nil
+      @default_config = File.join(config_path(@app), "#{@app}.yml")
     end
 
     def default_usage
       "Usage: #{@app} [options] [<arg>...]"
     end
 
-    # if the @usage contains a newline, the first line is
-    # used as "helpline", the rest as "usage"
     def default_banner
       helpline, usage = @usage.split("\n", 2)
       [
@@ -51,27 +53,44 @@ module ElxApp
       define_generic_options(parser)
     end
 
-    # rubocop:disable Metrics/MethodLength, Metrics/AbcSize
     def define_generic_options(parser)
-      log_default = Rainbow("Default [#{default_log}]").yellow
-      verbose_or_quiet = "Cannot combine --verbose and --quiet"
+      define_help_and_version(parser)
+      define_output_level(parser)
+      define_log_options(parser)
+      define_config_options(parser)
+    end
 
+    def define_help_and_version(parser)
       parser.on_tail("-h", "--help", "Show this help message") do
         puts parser
         help_footer if respond_to?(:help_footer)
         ElxApp.app_quit(status_code: 0)
       end
 
+      parser.on_tail("-V", "--version", "Show version") do
+        puts @version
+        ElxApp.app_quit(status_code: 0)
+      end
+    end
+
+    def define_output_level(parser)
+      verbose_or_quiet = "Cannot combine --verbose and --quiet"
+
       parser.on_tail("-v", "--verbose", "Show more messages") do
         raise OptionParser::InvalidOption, verbose_or_quiet if @output_level == "quiet"
 
         @output_level = "verbose"
       end
+
       parser.on_tail("-q", "--quiet", "Suppress most output") do
         raise OptionParser::InvalidOption, verbose_or_quiet if @output_level == "verbose"
 
         @output_level = "quiet"
       end
+    end
+
+    def define_log_options(parser)
+      log_default = Rainbow("Default [#{default_log}]").yellow
 
       parser.on_tail("--log", "Write logs to specified (or default) log-file.") do
         @log_file ||= @default_log
@@ -83,6 +102,10 @@ module ElxApp
         @log = true
       end
 
+      define_log_level_option(parser)
+    end
+
+    def define_log_level_option(parser)
       parser.on_tail("--log-level LEVEL", "Log level (DEBUG, INFO, WARN, ERROR, FATAL)") do |level|
         valid_levels = %w[DEBUG INFO WARN ERROR FATAL]
         unless valid_levels.include?(level.upcase)
@@ -92,13 +115,21 @@ module ElxApp
         @log_level = Logger.const_get(level.upcase)
         @log = true
       end
+    end
 
-      parser.on_tail("-V", "--version", "Show version") do
-        puts @version
-        ElxApp.app_quit(status_code: 0)
+    def define_config_options(parser)
+      config_default = Rainbow("Default [#{default_config}]").yellow
+
+      parser.on_tail("-c", "--config", "Load configuration from default config file. #{config_default}") do
+        @config_file ||= @default_config
+        @config = true
+      end
+
+      parser.on_tail("--config-file FILE", "Load configuration from FILE. #{config_default}") do |file|
+        @config_file = validate_config_file(file)
+        @config = true
       end
     end
-    # rubocop:enable Metrics/MethodLength, Metrics/AbcSize
 
     def validate_log_file(file)
       return file if File.writable?(file)
@@ -108,6 +139,13 @@ module ElxApp
       end
 
       file
+    end
+
+    def validate_config_file(file)
+      return file if File.readable?(file) || path_writable?(File.dirname(file))
+
+      raise OptionParser::InvalidOption,
+            "Invalid config_file: #{file}. File is not readable or directory is not writable"
     end
   end
 end

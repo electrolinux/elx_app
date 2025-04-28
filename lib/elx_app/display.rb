@@ -9,10 +9,10 @@ module ElxApp
   # Verbosity helper (modeled upon Logger::Severity)
   #
   module Verbosity
-    DEBUG = 0
+    DEBUG   = 0
     VERBOSE = 1
-    INFO = 2
-    QUIET = 3
+    INFO    = 2
+    QUIET   = 3
 
     LEVELS = {
       "debug" => DEBUG,
@@ -44,7 +44,7 @@ module ElxApp
 
     def initialize(level: INFO)
       @level = coerce(level)
-      @rbw = Rainbow.new
+      @rbw   = Rainbow.new
     end
 
     def level=(verbosity)

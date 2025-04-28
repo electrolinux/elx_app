@@ -2,16 +2,11 @@
 
 require "rainbow"
 
-require_relative "elx_app/application"
-require_relative "elx_app/config"
-require_relative "elx_app/listener"
-require_relative "elx_app/log"
-require_relative "elx_app/options"
-require_relative "elx_app/path_utils"
-require_relative "elx_app/root_utils"
 require_relative "elx_app/version"
 
+##
 # Our main namespace
+#
 module ElxApp
   #
   # Default ElxAp::Error

@@ -5,7 +5,7 @@ require "fileutils"
 require "elx_app"
 
 module ElxApp
-  #
+  ##
   # Helper to manage paths for CLI application (config, log)
   #
   module PathUtils
@@ -24,8 +24,15 @@ module ElxApp
       path_writable?(File.dirname(path))
     end
 
-    def file_writable?(file)
-      File.writable?(file) || path_writable?(File.dirname(file))
+    def ensure_writable_file(file)
+      raise Error, "Invalid file path (nil) given to '#{__method__}'" if file.nil?
+
+      return file if File.exist?(file) && File.writable?(file)
+
+      FileUtils.mkdir_p(File.dirname(file))
+      raise PathNotWritableError, File.dirname(file) unless File.writable?(File.dirname(file))
+
+      file
     end
 
     def ensure_writable_path(path)

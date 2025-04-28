@@ -1,5 +1,13 @@
 ## [Unreleased]
 
+## [0.1.12] - 2025-04-28
+
+- Added `--config` and `--config-file FILE` options to load configuration files via `ElxApp::Config`.
+- improved unit tests
+- fixed nasty bugs around `Config` and `PathUtils`
+- removed `PathUtils.file_writable?`
+- added `PathUtils.ensure_writable_file`
+
 ## [0.1.11] - 2025-04-26
 
 - starting integration testing

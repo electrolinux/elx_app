@@ -40,6 +40,22 @@ RSpec.describe ElxApp::Options do
       expect(options.log_file).to eq "output.log"
     end
 
+    it "sets up config option" do
+      parser = OptionParser.new
+      options.define_options(parser)
+      parser.parse!(["--config"])
+      expect(options.config).to be true
+      expect(options.config_file).to include("test.yml")
+    end
+
+    it "sets up config-file option" do
+      parser = OptionParser.new
+      options.define_options(parser)
+      parser.parse!(["--config-file", "custom.yml"])
+      expect(options.config_file).to eq "custom.yml"
+      expect(options.config).to be true
+    end
+
     it "raise if both verbose and quiet options are given" do
       parser = OptionParser.new
       options.define_options(parser)
@@ -54,6 +70,14 @@ RSpec.describe ElxApp::Options do
       expect do
         parser.parse!(["--log-file", "/root/not-allowed.log"])
       end.to raise_error(OptionParser::InvalidOption, /Invalid log_file/)
+    end
+
+    it "raise if config_file is invalid" do
+      parser = OptionParser.new
+      options.define_options(parser)
+      expect do
+        parser.parse!(["--config-file", "/root/not-allowed.yml"])
+      end.to raise_error(OptionParser::InvalidOption, /Invalid config_file/)
     end
   end
 end
