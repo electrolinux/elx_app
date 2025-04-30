@@ -26,3 +26,7 @@ Layout/LineLength:
 RSpec/MessageSpies:
   Enabled: true
   EnforcedStyle: receive
+
+RSpec/MultipleMemoizedHelpers:
+  Enabled: true
+  Max: 8

@@ -2,23 +2,22 @@
 
 require "rainbow"
 
-##
 # Shared module for examples
 #
 module Examples
-  ##
   # Options class for examples
   #
   class Options < ElxApp::Options
-    attr_reader :show_options
+    attr_reader :show_options, :template
 
     def define_app_options(parser)
       parser.on("-s", "--show-options", "Display configured options") { @show_options = true }
+      parser.on("-t", "--template FILE", "Use template file for output") { |file| @template = file }
     end
   end
 
   def self.show_options(options)
-    all = %w[app version usage banner output_level log log_file log_level default_log]
+    all = %w[app version usage banner output_level log log_file log_level default_log template]
     puts Rainbow("---- options ------------------------------------------").yellow
     all.each do |opt|
       value = options.send(opt)

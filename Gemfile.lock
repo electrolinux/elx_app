@@ -5,6 +5,7 @@ PATH
       dotenv (~> 3.1.8)
       mustache (~> 1.1)
       rainbow (~> 3.1.1)
+      wisper (~> 2.0)
 
 GEM
   remote: https://rubygems.org/
@@ -68,6 +69,7 @@ GEM
     unicode-display_width (3.1.4)
       unicode-emoji (~> 4.0, >= 4.0.4)
     unicode-emoji (4.0.4)
+    wisper (2.0.1)
 
 PLATFORMS
   ruby

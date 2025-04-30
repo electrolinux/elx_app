@@ -1,7 +1,8 @@
 # frozen_string_literal: true
 
-require "spec_helper"
 require "optparse"
+
+require "spec_helper"
 
 RSpec.describe ElxApp::Options do
   let(:options) { described_class.new(app: "test", version: "0.3.4") }
@@ -78,6 +79,14 @@ RSpec.describe ElxApp::Options do
       expect do
         parser.parse!(["--config-file", "/root/not-allowed.yml"])
       end.to raise_error(OptionParser::InvalidOption, /Invalid config_file/)
+    end
+
+    it "raises for unwritable config file directory" do
+      parser = OptionParser.new
+      options.define_options(parser)
+      expect do
+        parser.parse!(["--config-file", "/root/inaccessible.yml"])
+      end.to raise_error(OptionParser::InvalidOption, /Invalid config_file.*not readable or directory is not writable/)
     end
   end
 end

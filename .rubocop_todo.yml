@@ -67,10 +67,10 @@ RSpec/MultipleMemoizedHelpers:
 RSpec/SpecFilePathFormat:
   Exclude:
     - '**/spec/routing/**/*'
-    - 'spec/unit/application_spec.rb'
-    - 'spec/unit/config_spec.rb'
-    - 'spec/unit/options_spec.rb'
-    - 'spec/unit/path_utils_spec.rb'
+    # - 'spec/unit/application_spec.rb'
+    # - 'spec/unit/config_spec.rb'
+    # - 'spec/unit/options_spec.rb'
+    # - 'spec/unit/path_utils_spec.rb'
 
 # Offense count: 2
 # This cop supports safe autocorrection (--autocorrect).

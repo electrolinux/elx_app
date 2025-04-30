@@ -14,3 +14,6 @@
 .env
 __*
 .__*
+
+# not-yet-ready stuff
+/examples/templates/

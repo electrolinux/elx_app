@@ -94,16 +94,22 @@ class CidrApp < ElxApp::Application
   end
 end
 
-def main
+def create_app
   usage = "Display IP network information\nUsage: cidr [options] <ip/mask>"
   options = Examples::Options.new(app: "cidr", usage: usage, version: "1.0.0")
   app = CidrApp.new(options: options)
-  app.on_parse do |_parser, _opts, args|
+  app.subscribe(:parsed)
+  app.on(:parsed) do |_parser, _opts, args|
     raise "Missing ip or ip/mask argument" unless args.any?
   end
+  app
+end
+
+def main
+  app = create_app
   app.parse(ARGV)
   app.run
-  Examples.show_options(options) if options.show_options
+  Examples.show_options(app.options) if app.options.show_options
 rescue ElxApp::ExitError => e
   exit e.status_code
 rescue StandardError => e

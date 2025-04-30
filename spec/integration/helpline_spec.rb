@@ -11,13 +11,13 @@ RSpec.describe "Helpline CLI Integration" do
   describe "basic execution" do
     it "runs with no arguments" do
       result = expect_successful_command(cmd)
-      expect(result[:stdout]).to eq "running simple application...\n"
+      expect(result[:stdout]).to eq "Running helpline application...\n"
       expect(result[:stderr]).to be_empty
     end
 
     it "processes arguments" do
       result = expect_successful_command(cmd, "arg1", "arg2")
-      expect(result[:stdout]).to eq "running simple application...\nArguments given\n - arg1\n - arg2\n"
+      expect(result[:stdout]).to eq "Running helpline application...\nArguments given\n - arg1\n - arg2\n"
       expect(result[:stderr]).to be_empty
     end
   end
@@ -25,7 +25,7 @@ RSpec.describe "Helpline CLI Integration" do
   describe "--show-options" do
     it "displays options state" do
       result = expect_successful_command(cmd, "--show-options", "arg1")
-      expect(result[:stdout]).to match(/running simple application...\nArgument given\n - arg1\n---- options/)
+      expect(result[:stdout]).to match(/Running helpline application...\nArgument given\n - arg1\n---- options/)
       expect(result[:stdout]).to match(/app: helpline\n\s+version: 1.2.3/)
       expect(result[:stderr]).to be_empty
     end
@@ -37,7 +37,7 @@ RSpec.describe "Helpline CLI Integration" do
         log_file = File.join(Dir.pwd, "log/helpline/helpline.log")
         expect(File.exist?(log_file)).to be true
       end
-      expect(result[:stdout]).to eq "running simple application...\nArgument given\n - arg1\n"
+      expect(result[:stdout]).to eq "Running helpline application...\nArgument given\n - arg1\n"
       expect(result[:stderr]).to be_empty
     end
   end

@@ -57,15 +57,15 @@ RSpec.describe ElxApp::PathUtils do
 
     it "raises PathNotWritableError if parent directory is not writable" do
       file = "/root/test.txt"
-      expect {
+      expect do
         instance.ensure_writable_file(file)
-      }.to raise_error(ElxApp::PathNotWritableError, /root/)
+      end.to raise_error(ElxApp::PathNotWritableError, /root/)
     end
 
     it "raises Error for nil file path" do
-      expect {
+      expect do
         instance.ensure_writable_file(nil)
-      }.to raise_error(ElxApp::Error, /Invalid file path/)
+      end.to raise_error(ElxApp::Error, /Invalid file path/)
     end
   end
 
@@ -110,6 +110,7 @@ RSpec.describe ElxApp::PathUtils do
         expect(instance.config_path("spec")).to include(env_path)
       end
     end
+
     context "when ENV['BASE_PATH'] dont exist" do
       it "return default path based on user" do
         ENV.delete("BASE_PATH")
@@ -126,6 +127,7 @@ RSpec.describe ElxApp::PathUtils do
         expect(instance.log_path("spec")).to include(env_path)
       end
     end
+
     context "when ENV['LOG_PATH'] dont exist" do
       it "return default path based on user" do
         ENV.delete("LOG_PATH")

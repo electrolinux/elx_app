@@ -1,5 +1,14 @@
 ## [Unreleased]
 
+## [0.1.13] - 2025-04-30
+
+- Replaced `ElxApp::Listener` with `wisper` for events handling.
+- Added `ElxApp::Generator` to support Mustache template rendering. (WIP)
+- Added `ElxApp::FileSectionUpdater` to update file sections between markers. (WIP)
+- Fixed RuboCop `RSpec/SpecFilePathFormat` by moving `spec/unit` to `spec/elx_app`
+- Added missing `require "tmpdir"` in spec files.
+- Improved unit tests
+
 ## [0.1.12] - 2025-04-28
 
 - Added `--config` and `--config-file FILE` options to load configuration files via `ElxApp::Config`.

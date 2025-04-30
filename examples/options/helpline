@@ -1,15 +1,22 @@
 #!/usr/bin/env ruby
 # frozen_string_literal: true
 
+require "rainbow"
 require "elx_app/application"
 require "elx_app/options"
-
 require_relative "../lib/examples"
 
-# Simple options usage
+# Demonstrates usage with a newline in the banner
+#
 class HelplineOptionDemo < ElxApp::Application
+  # Custom parsed event handler
+  def parsed(*args)
+    _, _, args = args
+    logger&.info("Custom parsed: Parsed args: #{args}")
+  end
+
   def run
-    puts Rainbow("running simple application...").orange
+    puts Rainbow("Running helpline application...").orange
     cnt = args.length
     puts "Argument#{"s" if cnt > 1} given" if args.any?
     args.each do |key|
@@ -18,13 +25,32 @@ class HelplineOptionDemo < ElxApp::Application
   end
 end
 
-def main
+def create_app
   usage = "show simple helpline usage\nUsage: helpline [options] [<args>...]"
   options = Examples::Options.new(app: "helpline", usage: usage, version: "1.2.3")
   app = HelplineOptionDemo.new(options: options)
+
+  # Abonner l'instance pour appeler la méthode parsed
+  app.subscribe(app)
+
+  # Abonner un bloc pour :parsed
+  app.on(:parsed) do |*args|
+    app, options, args = args
+    app.logger&.info("Block-based parsed: Parsed args: #{args}")
+  end
+end
+
+def main
+  app = create_app
   app.parse(ARGV)
   app.run
-  Examples.show_options options if options.show_options
+  Examples.show_options app.options if app.options.show_options
+rescue ElxApp::ExitError => e
+  exit e.status_code
+rescue StandardError => e
+  app.logger&.error("Error: #{e.message}")
+  puts Rainbow(e.message).red.bright
+  exit 1
 end
 
 main
