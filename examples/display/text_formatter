@@ -15,11 +15,11 @@ display.list(items, color: true, format: :text)
 
 # Display a table
 rows = [
-  ["Apple", "Red"],
-  ["Banana", "Yellow"],
-  ["Grape", "Purple"]
+  %w[Apple Red],
+  %w[Banana Yellow],
+  %w[Grape Purple]
 ]
-headers = ["Fruit", "Color"]
+headers = %w[Fruit Color]
 display.table(rows, headers: headers, color: true, format: :text)
 
 # Display a note

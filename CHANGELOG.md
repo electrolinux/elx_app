@@ -1,6 +1,13 @@
 ## [Unreleased]
 
-## [0.1.14] - 2025-05-3]
+## [0.1.15] - 2025-05-03
+
+- Fixed bug in `examples/file_section_updater/from_file`
+- Improved `ElxApp::FileSectionUpdater`
+- Ajusted specs
+- Silented rubocop until next spring :)
+
+## [0.1.14] - 2025-05-03
 
   - Improved `examples/lib/examples.rb`
   - Fixed `examples/lscat`

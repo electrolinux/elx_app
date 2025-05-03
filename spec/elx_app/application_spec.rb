@@ -67,7 +67,6 @@ RSpec.describe ElxApp::Application do
     end
 
     # TODO: fix
-    # rubocop:disable RSpec/ExampleLength
     it "calls multiple parsed subscribers" do
       custom_app = Class.new(described_class) do
         def parsed(*args)
@@ -85,7 +84,6 @@ RSpec.describe ElxApp::Application do
       expect(custom_app.instance_variable_get(:@custom_called)).to eq(["arg1"])
       expect(custom_app.instance_variable_get(:@block_called)).to eq(["arg1"])
     end
-    # rubocop:enable RSpec/ExampleLength
 
     it "configures logger if log is enabled" do
       options = ElxApp::Options.new(app: "test_app", usage: "Test app", version: "1.0.0")
@@ -111,7 +109,6 @@ RSpec.describe ElxApp::Application do
       expect { app.parse(["-h"]) }.to output(/Test app/).to_stdout
     end
 
-    # rubocop:disable RSpec/ExampleLength
     it "exits cleanly with help message for -h with parsed subscribers" do
       custom_app = Class.new(described_class) do
         def parsed(*args)
@@ -129,7 +126,6 @@ RSpec.describe ElxApp::Application do
       expect(custom_app.instance_variable_get(:@custom_called)).to eq []
       expect(custom_app.instance_variable_get(:@block_called)).to eq []
     end
-    # rubocop:enable RSpec/ExampleLength
   end
 
   describe "#run" do

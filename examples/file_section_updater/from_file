@@ -50,7 +50,7 @@ class FromFileUpdaterApp < ElxApp::Application
     end
 
     def use_input_file
-      @input = default_file
+      @input = input_file
     end
   end
 

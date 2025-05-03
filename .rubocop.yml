@@ -20,8 +20,8 @@ Style/StringLiteralsInInterpolation:
   Enabled: true
   EnforcedStyle: double_quotes
 
-Layout/LineLength:
-  Max: 120
+# Layout/LineLength:
+#   Max: 120
 
 RSpec/MessageSpies:
   Enabled: true

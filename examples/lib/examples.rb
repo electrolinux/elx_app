@@ -31,7 +31,7 @@ module Examples
   end
 
   def self.show_options(options)
-    all = self.options_names
+    all = options_names
     display = self.display
     display.title1("Options configuration", color: :yellow)
     all.each do |opt|

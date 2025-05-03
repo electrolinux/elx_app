@@ -6,7 +6,7 @@ require "elx_app/path_utils"
 
 module ElxApp
   #
-  # Helper class to update a section of a file between two markers
+  # Helper class to update a section of a file between markers
   #
   class FileSectionUpdater
     include PathUtils
@@ -22,20 +22,33 @@ module ElxApp
     # @param content [Array<String>] Lines of content to insert between markers (default: []).
     # @raise [ArgumentError] If file_path, section, or prefix is nil or empty.
     # @raise [ArgumentError] If content is not an array of strings.
+    # @raise [ArgumentError] If content contains marker lines (# BEGIN section or # END section).
     def initialize(file_path:, section:, prefix: "#", content: [])
-      raise ArgumentError, "File path must be specified" if file_path.nil? || file_path.empty?
-      raise ArgumentError, "Section must be specified" if section.nil? || section.empty?
-      raise ArgumentError, "Prefix must be specified" if prefix.nil? || prefix.empty?
       raise ArgumentError, "Content must be an array of strings" unless content.is_a?(Array) && content.all? do |line|
         line.is_a?(String) || (line.respond_to?(:to_s) && line.to_s.match?(/\A[^#].+\z/))
       end
 
-      @file_path    = file_path
-      @section      = section
-      @prefix       = prefix
-      @begin_marker = "#{prefix} BEGIN #{section}"
-      @end_marker   = "#{prefix} END #{section}"
-      @content      = content.map(&:to_s)
+      @file_path = file_path
+      @section   = section
+      @prefix    = prefix
+      @content   = content.map(&:to_s)
+
+      @begin_marker, @end_marker = validate_args
+    end
+
+    def validate_args
+      raise ArgumentError, "File path must be specified" if file_path.nil? || file_path.empty?
+      raise ArgumentError, "Section must be specified" if section.nil? || section.empty?
+      raise ArgumentError, "Prefix must be specified" if prefix.nil? || prefix.empty?
+
+      # Validate no markers in content
+      begin_marker = "#{prefix} BEGIN #{section}"
+      end_marker = "#{prefix} END #{section}"
+      raise ArgumentError, "Content cannot contain markers (#{begin_marker} or #{end_marker})" if content.any? do |line|
+        line.to_s.match?(/#{Regexp.escape(prefix)} (BEGIN|END) #{Regexp.escape(section)}/)
+      end
+
+      [begin_marker, end_marker]
     end
 
     # Updates the file by replacing the section between markers with new content.

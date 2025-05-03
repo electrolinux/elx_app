@@ -65,7 +65,6 @@ module ElxApp
       hash[last] = value
     end
 
-    # rubocop:disable Metrics/MethodLength, Metrics/AbcSize
     def write
       raise "Config is missing a valid (writable) '#{VAR_CONFIGFILE}' entry." unless writable_configfile?
 
@@ -87,7 +86,6 @@ module ElxApp
         raise "Cannot write to config file '#{settings[VAR_CONFIGFILE]}': #{e.message}"
       end
     end
-    # rubocop:enable Metrics/MethodLength, Metrics/AbcSize
 
     def writable_configfile?
       return false unless settings.key?("configfile")

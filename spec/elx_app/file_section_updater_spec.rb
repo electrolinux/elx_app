@@ -72,6 +72,24 @@ RSpec.describe ElxApp::FileSectionUpdater do
       updater = described_class.new(file_path: file_path, section: section, content: [123, "text"])
       expect(updater.content).to eq(%w[123 text])
     end
+
+    context "when content contains markers" do
+      let(:bad) { ["host: localhost", "## BEGIN section", "port: 3307"] }
+
+      it "raises an error" do
+        expect do
+          described_class.new(file_path: file_path, section: section, prefix: prefix, content: bad)
+        end.to raise_error(ArgumentError, "Content cannot contain markers (## BEGIN section or ## END section)")
+      end
+    end
+
+    context "when content does not contain markers" do
+      it "initializes without error" do
+        expect do
+          described_class.new(file_path: file_path, section: section, prefix: prefix, content: content)
+        end.not_to raise_error
+      end
+    end
   end
 
   describe "#update" do

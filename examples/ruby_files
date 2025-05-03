@@ -47,7 +47,7 @@ class RubyFiles < ElxApp::Application
   end
 
   def filename_to_classname(filename)
-    dirs  = filename.gsub(/^.\//, "").gsub(/\.rb$/, "").split("/")
+    dirs  = filename.gsub(%r{^./}, "").gsub(/\.rb$/, "").split("/")
     first = dirs.shift
     path  = dirs.join("/")
     # pp [first, dirs, path]; exit 0
@@ -58,9 +58,9 @@ class RubyFiles < ElxApp::Application
 
   def lib_classname(filename)
     # pp filename; exit 0
-    filename.split(/\//)
-        .map { |n| n.split(/_/).map(&:capitalize).join }
-        .join("::")
+    filename.split("/")
+            .map { |n| n.split("_").map(&:capitalize).join }
+            .join("::")
   end
 
   def code_classname(filename)
@@ -102,12 +102,12 @@ def main
   end
   app.parse(ARGV)
   app.run
-# rescue ElxApp::ExitError => e
-#   exit e.status_code
-# rescue StandardError => e
-#   app.logger&.error("Error: #{e.message}")
-#   puts Rainbow(e.message).red.bright
-#   exit 1
+  # rescue ElxApp::ExitError => e
+  #   exit e.status_code
+  # rescue StandardError => e
+  #   app.logger&.error("Error: #{e.message}")
+  #   puts Rainbow(e.message).red.bright
+  #   exit 1
 end
 
 main

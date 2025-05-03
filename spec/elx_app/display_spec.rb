@@ -34,21 +34,21 @@ module ElxApp
       end
 
       it "add default color by level if color: true" do
-        expect {
+        expect do
           display.output(info_lvl, "Colored", color: true)
-        }.to output(/\e\[3.*/).to_stdout
+        end.to output(/\e\[3.*/).to_stdout
       end
 
       it "try to use given color if color: is not a Boolean" do
-        expect {
+        expect do
           display.output(info_lvl, "Custom colored", color: :magenta)
-        }.to output(/\e\[3.*/).to_stdout
+        end.to output(/\e\[3.*/).to_stdout
       end
 
       it "use default color if given color: is not a Boolean or color code" do
-        expect {
+        expect do
           display.output(info_lvl, "Custom colored", color: :not_a_color)
-        }.to output(/\e\[3.*/).to_stdout
+        end.to output(/\e\[3.*/).to_stdout
       end
 
       it "accept a block if message = nil" do
