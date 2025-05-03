@@ -1,0 +1,113 @@
+#!/usr/bin/env ruby
+
+require "yaml"
+
+require "elx_app"
+require "elx_app/application"
+require "elx_app/options"
+
+class Options < ElxApp::Options
+  attr_reader :folder
+
+  def default_usage
+    "Gather ruby files info and output them as YAML\nUsage: ruby_file [options]"
+  end
+
+  def define_app_options(parser)
+    parser.on("-f", "--folder DIR", "Where to look for ruby files") { |dir| @folder = dir }
+  end
+end
+
+class RubyFiles < ElxApp::Application
+  attr_reader :folder
+
+  def run
+    @folder = options.folder
+    content = {}
+    files   = Dir.glob("#{@folder}/**/*")
+    files.each do |file|
+      next if File.directory?(file)
+      next unless `file #{file}`.match(/Ruby script/)
+
+      content[file] = entry(file)
+    end
+    puts YAML.dump(content)
+  end
+
+  private
+
+  def list_require(lines)
+    lines.map { |line| line.gsub(/^require /, "").gsub('"', "") if line.match(/^require /) }
+         .compact
+  end
+
+  def list_classes(lines)
+    lines.map { |line| line.gsub(/^\s+class /, "").gsub('"', "") if line.match(/^\s+class /) }
+         .compact
+  end
+
+  def filename_to_classname(filename)
+    dirs  = filename.gsub(/^.\//, "").gsub(/\.rb$/, "").split("/")
+    first = dirs.shift
+    path  = dirs.join("/")
+    # pp [first, dirs, path]; exit 0
+    return lib_classname(path) if first == "lib"
+
+    code_classname(path)
+  end
+
+  def lib_classname(filename)
+    # pp filename; exit 0
+    filename.split(/\//)
+        .map { |n| n.split(/_/).map(&:capitalize).join }
+        .join("::")
+  end
+
+  def code_classname(filename)
+    File.basename(filename).split("_")
+        .map(&:capitalize)
+        .join
+  end
+
+  def description(lines)
+    text = lines.join("\n")
+    _, start_module = text.split(/^module [^\n]*/)
+    return if start_module.nil?
+
+    desc, code = start_module.strip.split(/^\s+(class|module)\s+[^\n]*/)
+    return if code.nil?
+
+    desc.split("\n").map(&:strip).compact
+  end
+
+  def entry(filename)
+    lines = File.read(filename).split("\n").compact
+    {
+      classname: filename_to_classname(filename),
+      other_classes: list_classes(lines),
+      requires: list_require(lines),
+      description: description(lines)
+    }
+  rescue StandardError => e
+    puts Rainbow("Error for #{filename}: #{e.message}").red.bright
+    raise
+  end
+end
+
+def main
+  options = Options.new
+  app = RubyFiles.new(options: options)
+  app.on(:parsed) do |_o, options, _args|
+    raise "option Folder (--folder) is required" unless options.folder
+  end
+  app.parse(ARGV)
+  app.run
+# rescue ElxApp::ExitError => e
+#   exit e.status_code
+# rescue StandardError => e
+#   app.logger&.error("Error: #{e.message}")
+#   puts Rainbow(e.message).red.bright
+#   exit 1
+end
+
+main

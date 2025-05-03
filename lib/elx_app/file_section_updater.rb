@@ -14,60 +14,72 @@ module ElxApp
 
     attr_reader :file_path, :section, :prefix, :begin_marker, :end_marker, :content
 
-    # @param file_path [String] Path to the file to update
-    # @param section [String] Name of the section
-    # @param marker_prefix [String] Prefix string to insert on marker lines (e.g.'# '')
-    # @param content [Array<String>] New content lines to insert between markers
+    # Initializes a FileSectionUpdater to manage a section of a file between markers.
+    #
+    # @param file_path [String] Path to the file to update.
+    # @param section [String] Name of the section to update.
+    # @param prefix [String] Prefix for marker lines (default: "#").
+    # @param content [Array<String>] Lines of content to insert between markers (default: []).
+    # @raise [ArgumentError] If file_path, section, or prefix is nil or empty.
+    # @raise [ArgumentError] If content is not an array of strings.
     def initialize(file_path:, section:, prefix: "#", content: [])
       raise ArgumentError, "File path must be specified" if file_path.nil? || file_path.empty?
       raise ArgumentError, "Section must be specified" if section.nil? || section.empty?
       raise ArgumentError, "Prefix must be specified" if prefix.nil? || prefix.empty?
+      raise ArgumentError, "Content must be an array of strings" unless content.is_a?(Array) && content.all? do |line|
+        line.is_a?(String) || (line.respond_to?(:to_s) && line.to_s.match?(/\A[^#].+\z/))
+      end
 
       @file_path    = file_path
       @section      = section
       @prefix       = prefix
       @begin_marker = "#{prefix} BEGIN #{section}"
       @end_marker   = "#{prefix} END #{section}"
-      @content      = content
+      @content      = content.map(&:to_s)
     end
 
-    # Updates the file by replacing the section between markers with new content
-    # Calls trigger_section_update if a listener or on_section_update is defined
+    # Updates the file by replacing the section between markers with new content.
+    # Broadcasts :before_update before replacing content and :after_update after writing the file.
     # @return [void]
     def update
       ensure_writable_file(file_path)
       current_content = File.exist?(file_path) ? File.readlines(file_path, chomp: true) : []
       new_content = update_content(current_content)
       File.write(file_path, "#{new_content.join("\n")}\n")
+      broadcast(:after_update, { updated_content: new_content, file_path: file_path })
     end
 
     private
 
-    # Updates the content by replacing the section between markers
+    # Updates the content by replacing the section between markers.
     # @param current_content [Array<String>] Current lines of the file
     # @return [Array<String>] Updated lines
     def update_content(current_content)
       start_idx = current_content.index(begin_marker)
       end_idx   = current_content.index(end_marker)
 
+      event = { existing_content: [], new_content: content.dup, file_path: file_path }
+      event[:existing_content] = current_content[start_idx + 1...end_idx] if start_idx && end_idx && start_idx < end_idx
+      broadcast(:before_update, event)
+      new_content = event[:new_content]
+
       if start_idx && end_idx && start_idx < end_idx
-        replace_section(current_content, start_idx, end_idx)
+        replace_section(current_content, start_idx, end_idx, new_content)
       elsif !start_idx && !end_idx
-        current_content + [begin_marker] + content + [end_marker]
+        current_content + [begin_marker] + new_content + [end_marker]
       else
         raise Error, "Invalid markers: #{begin_marker} and #{end_marker} must both exist and be in correct order"
       end
     end
 
-    # Replaces the section between markers, using trigger_section_update if defined
+    # Replaces the section between markers, using the provided content.
     # @param current_content [Array<String>] Current lines of the file
     # @param start_idx [Integer] Index of begin_marker
     # @param end_idx [Integer] Index of end_marker
+    # @param new_content [Array<String>] Content to insert
     # @return [Array<String>] Updated lines
-    def replace_section(current_content, start_idx, end_idx)
-      existing_content = current_content[start_idx + 1...end_idx]
-      broadcast(:before_update, existing_content, content)
-      current_content[0...start_idx] + [begin_marker] + content + [end_marker] + current_content[(end_idx + 1)..]
+    def replace_section(current_content, start_idx, end_idx, new_content)
+      current_content[0...start_idx] + [begin_marker] + new_content + [end_marker] + current_content[(end_idx + 1)..-1]
     end
   end
 end

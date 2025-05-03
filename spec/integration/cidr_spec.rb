@@ -35,7 +35,7 @@ RSpec.describe "Cidr CLI Integration" do
   describe "--show-options" do
     it "displays options state" do
       result = expect_successful_command(cmd, "--show-options", "10.0.0.0/16")
-      expect(result[:stdout]).to match(/---- options.*\n\s*app: cidr\n\s*version: 1.0.0/)
+      expect(result[:stdout]).to match(/-*\nOptions configuration\n-*\n\s*app: cidr\n\s*version: 1.0.0/)
     end
 
     it "show no error in stderr" do

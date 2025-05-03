@@ -1,0 +1,80 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require "rainbow"
+require "elx_app"
+require "elx_app/file_section_updater"
+require "elx_app/options"
+
+require_relative "../lib/examples"
+
+# Simple CLI to update a section in a text file using FileSectionUpdater.
+# Usage: ./basic.rb --file config.txt --section database "host: localhost" "port: 5432"
+# This will update or create a section in config.txt like:
+# ## BEGIN database
+# host: localhost
+# port: 5432
+# ## END database
+class BasicUpdaterApp < ElxApp::Application
+  class Options < ElxApp::Options
+    attr_reader :file, :section, :prefix
+
+    def initialize
+      super(app: "basic_updater", usage: "Update a section in a file\nUsage: basic_updater [options] <content...>")
+      @prefix = "#"
+    end
+
+    def define_app_options(parser)
+      parser.on("-f", "--file [FILE]", "File to update [default: #{default_file}]") do |f|
+        @file = f || default_file
+      end
+      parser.on("-s", "--section SECTION", "Section name (required)") { |s| @section = s }
+      parser.on("-p", "--prefix PREFIX", "Marker prefix (default: #)") { |p| @prefix = p }
+    end
+
+    def default_file
+      File.join(ENV.fetch("BASE_PATH"), "config.txt")
+    end
+
+    def use_default_file
+      @file = default_file
+    end
+  end
+
+  def initialize
+    super(options: Options.new)
+    @display = ElxApp::Display.new(level: options.output_level)
+  end
+
+  def run
+    raise "File path is required (--file)" unless options.file
+    raise "Section name is required (--section)" unless options.section
+    raise "At least one content line is required" if args.empty?
+
+    updater = ElxApp::FileSectionUpdater.new(
+      file_path: options.file,
+      section: options.section,
+      prefix: options.prefix,
+      content: args
+    )
+
+    updater.update
+    @display.info("Updated section '#{options.section}' in '#{options.file}'", color: true)
+  end
+end
+
+def main
+  app = BasicUpdaterApp.new
+  app.on(:parsed) do |_o, options, _args|
+    options.use_default_file unless options.file
+  end
+  app.parse(ARGV)
+  app.run
+rescue ElxApp::ExitError => e
+  exit e.status_code
+rescue StandardError => e
+  puts Rainbow("Error: #{e.message}").red.bright
+  exit 1
+end
+
+main if $PROGRAM_NAME == __FILE__

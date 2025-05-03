@@ -1,0 +1,26 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require "elx_app"
+
+# Initialize Display with INFO verbosity level
+display = ElxApp::Display.new(level: :info)
+
+# Display a level-1 title
+display.title1("Text Formatter Example", color: true, format: :text)
+
+# Display a list
+items = ["Item 1", "Item 2", "Item 3"]
+display.list(items, color: true, format: :text)
+
+# Display a table
+rows = [
+  ["Apple", "Red"],
+  ["Banana", "Yellow"],
+  ["Grape", "Purple"]
+]
+headers = ["Fruit", "Color"]
+display.table(rows, headers: headers, color: true, format: :text)
+
+# Display a note
+display.note("This is a sample note.", color: true, format: :text)

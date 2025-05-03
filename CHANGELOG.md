@@ -1,5 +1,20 @@
 ## [Unreleased]
 
+## [0.1.14] - 2025-05-3]
+
+  - Improved `examples/lib/examples.rb`
+  - Fixed `examples/lscat`
+  - Augmented `ElxApp` with `CliError` class
+  - Improved `ElxApp::Display`, with modules splitted in `lib/elx_app/display`:
+    - `ElxApp::Display::MarkdownFormatter`
+    - `ElxApp::Display::TextFormatter`
+    - `ElxApp::Display::Verbosity`
+  - Improved `ElxApp::FileSectionUpdater`
+  - Improved and added specs
+  - Improved and added examples
+
+  - Added `ElxApp::Cli` class
+
 ## [0.1.13] - 2025-04-30
 
 - Replaced `ElxApp::Listener` with `wisper` for events handling.

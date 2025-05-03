@@ -162,7 +162,8 @@ end
 def main
   options = LsCat::Options.new(usage: "lscat [options] <args,...>", version: "1.2.3")
   app = LsCat.new(options: options)
-  app.on_parse do |_o, _options, args|
+  app.subscribe(app)
+  app.on(:parsed) do |_o, _options, args|
     raise "Please provide some arguments" unless args.any?
   end
   app.parse(ARGV)

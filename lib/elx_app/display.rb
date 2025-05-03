@@ -1,84 +1,127 @@
 # frozen_string_literal: true
 
 require "rainbow"
-
 require "elx_app"
 
+require "elx_app/display/verbosity"
+require "elx_app/display/text_formatter"
+require "elx_app/display/markdown_formatter"
+
 module ElxApp
-  ##
-  # Verbosity helper (modeled upon Logger::Severity)
-  #
-  module Verbosity
-    DEBUG   = 0
-    VERBOSE = 1
-    INFO    = 2
-    QUIET   = 3
-
-    LEVELS = {
-      "debug" => DEBUG,
-      "verbose" => VERBOSE,
-      "info" => INFO,
-      "quiet" => QUIET
-    }.freeze
-    private_constant :LEVELS
-
-    def coerce(level)
-      if level.is_a?(Integer)
-        level
-      else
-        key = level.to_s.downcase
-        LEVELS[key] || raise(ArgumentError, "Invalid level level: #{level}")
-      end
-    end
-  end
-
-  ##
-  # Display helper class for any CLI Application
-  #
   class Display
     include Verbosity
+    include TextFormatter
+    include MarkdownFormatter
 
     attr_reader :level, :rbw
 
-    COLORS = %w[cyan yellow green ivory].freeze
+    COLORS = %w[cyan yellow green ivory red].freeze
 
     def initialize(level: INFO)
       @level = coerce(level)
-      @rbw   = Rainbow.new
+      @rbw = Rainbow.new
+      @report = []
     end
 
     def level=(verbosity)
       @level = coerce(verbosity)
     end
 
-    def output(verbosity, message = nil, color: false)
+    def output(verbosity, message = nil, color: false, report: false)
       return if verbosity < @level
 
       message = yield if message.nil? && block_given?
       display_message(verbosity, message, color: color)
+      @report << message if report
+      message
     end
 
     def display_message(verbosity, message, color: false)
       return puts message unless color
       return puts message if message.match?(/^\e\[[\d;]*[a-zA-Z]/)
 
-      puts rbw.wrap(message).send(COLORS[verbosity])
+      color = color == true ? COLORS[verbosity] : try_color(color, verbosity)
+      puts rbw.wrap(message).send(color)
     end
 
-    def quiet(message = nil, color: false, &)
-      output(QUIET, message, color: color, &)
+    # Title methods (inspired by WhsTools::Display headers)
+    def title1(message = nil, color: false, format: :text, report: false, &)
+      formatted = format == :text ? text_format_title1(message) : markdown_format_title1(message)
+      output(INFO, formatted, color: color, report: report, &)
     end
 
-    def info(message = nil, color: false, &)
-      output(INFO, message, color: color, &)
+    def title2(message = nil, color: false, format: :text, report: false, &)
+      formatted = format == :text ? text_format_title2(message) : markdown_format_title2(message)
+      output(INFO, formatted, color: color, report: report, &)
     end
 
-    def verbose(message = nil, color: false, &)
-      output(VERBOSE, message, color: color, &)
+    def title3(message = nil, color: false, format: :text, report: false, &)
+      formatted = format == :text ? text_format_title3(message) : markdown_format_title3(message)
+      output(INFO, formatted, color: color, report: report, &)
     end
 
-    def debug(message = nil, color: false, &)
-      output(DEBUG, message, color: color, &)
+    # List method
+    def list(items, color: false, format: :text, report: false)
+      formatted = format == :text ? text_format_list(items) : markdown_format_list(items)
+      output(INFO, formatted, color: color, report: report)
+    end
+
+    # Table method
+    def table(rows, headers: [], color: false, format: :text, report: false)
+      formatted = if format == :text
+                    text_format_table(rows,
+                                      headers: headers)
+                  else
+                    markdown_format_table(rows, headers: headers)
+                  end
+      output(INFO, formatted, color: color, report: report)
+    end
+
+    # Note method
+    def note(message = nil, color: false, format: :text, report: false, &)
+      formatted = format == :text ? text_format_note(message) : markdown_format_note(message)
+      output(VERBOSE, formatted, color: color, report: report, &)
+    end
+
+    # Standard verbosity methods
+    def critical(message = nil, color: false, format: :text, report: false, &)
+      output(CRITICAL, message, color: color, report: report, &)
+    end
+
+    alias error critical
+
+    def quiet(message = nil, color: false, format: :text, report: false, &)
+      output(QUIET, message, color: color, report: report, &)
+    end
+
+    def info(message = nil, color: false, format: :text, report: false, &)
+      output(INFO, message, color: color, report: report, &)
+    end
+
+    alias success info
+
+    def verbose(message = nil, color: false, format: :text, report: false, &)
+      output(VERBOSE, message, color: color, report: report, &)
+    end
+
+    def debug(message = nil, color: false, format: :text, report: false, &)
+      output(DEBUG, message, color: color, report: report, &)
+    end
+
+    # Accessor for report
+    def report
+      @report.dup
+    end
+
+    def clear_report
+      @report.clear
+    end
+
+    def try_color(color, verbosity)
+      rbw.wrap("Testing").send(color)
+      color
+    rescue NoMethodError
+      COLORS[verbosity]
     end
   end
 end

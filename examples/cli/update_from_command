@@ -1,0 +1,87 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require "rainbow"
+require "logger"
+require "elx_app"
+require "elx_app/cli"
+require "elx_app/file_section_updater"
+require "elx_app/options"
+
+require_relative "../lib/examples"
+
+# CLI to run an external command and update a file section with its output.
+# Usage: examples/cli/update_from_command.rb --file status.txt --section system --command "uptime"
+# This will run `uptime` and update status.txt like:
+# ## BEGIN system
+# 09:35:42 up 1 day, 12:34, 2 users, load average: 0.10, 0.15, 0.20
+# ## END system
+class UpdateFromCommandApp < ElxApp::Application
+  class Options < ElxApp::Options
+    attr_reader :file, :section, :prefix, :command
+
+    def initialize
+      super(app: "update_from_command", usage: "Update a file section with command output\nUsage: update_from_command [options]")
+      @prefix = "#"
+    end
+
+    def define_app_options(parser)
+      parser.on("-f", "--file [FILE]", "File to update [default: #{default_file}]") do |f|
+        @file = f || default_file
+      end
+      parser.on("-s", "--section SECTION", "Section name (required)") { |s| @section = s }
+      parser.on("-p", "--prefix PREFIX", "Marker prefix (default: #)") { |p| @prefix = p }
+      parser.on("-c", "--command COMMAND", "Command to run (required)") { |c| @command = c }
+    end
+
+    def default_file
+      File.join(ENV.fetch("BASE_PATH"), "status.txt")
+    end
+
+    def use_default_file
+      @file = default_file
+    end
+  end
+
+  def initialize
+    super(options: Options.new)
+    @display = ElxApp::Display.new(level: options.output_level)
+    @logger = Logger.new(File.join(ENV.fetch("LOG_PATH"), "update_from_command.log"))
+  end
+
+  def run
+    raise "File path is required (--file)" unless options.file
+    raise "Section name is required (--section)" unless options.section
+    raise "Command is required (--command)" unless options.command
+
+    cli = ElxApp::Cli.new(logger: @logger)
+    output = cli.run(options.command, log_return: true).lines(chomp: true)
+
+    updater = ElxApp::FileSectionUpdater.new(
+      file_path: options.file,
+      section: options.section,
+      prefix: options.prefix,
+      content: output
+    )
+
+    updater.update
+    @display.info("Updated section '#{options.section}' in '#{options.file}' with output from '#{options.command}'",
+                  color: true)
+  end
+end
+
+def main
+  app = UpdateFromCommandApp.new
+  app.on(:parsed) do |_o, options, _args|
+    options.use_default_file unless options.file
+  end
+  app.parse(ARGV)
+  app.run
+rescue ElxApp::ExitError => e
+  exit e.status_code
+rescue StandardError => e
+  puts Rainbow("Error: #{e.message}").red.bright
+  exit 1
+end
+
+main if $PROGRAM_NAME == __FILE__

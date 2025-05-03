@@ -1,0 +1,110 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require "rainbow"
+require "logger"
+require "elx_app"
+require "elx_app/file_section_updater"
+require "elx_app/options"
+
+require_relative "../lib/examples"
+
+# CLI to update a section in a text file with multiple subscribers modifying content.
+# Subscribers add headers and log updates.
+# Usage: ./subscribers.rb --file config.txt --section database "host: localhost" "port: 5432"
+# This will update config.txt like:
+# ## BEGIN database
+# ## Modified by Updater2
+# ## Modified by Updater1
+# host: localhost
+# port: 5432
+# ## END database
+# ## Updater1 Updated at ...
+# ## Updater2 Updated at ...
+class SubscribersUpdaterApp < ElxApp::Application
+  class Options < ElxApp::Options
+    attr_reader :file, :section, :prefix
+
+    def initialize
+      super(app: "subscribers_updater", usage: "Update a section with subscribers\nUsage: subscribers_updater [options] <content...>")
+      @prefix = "#"
+    end
+
+    def define_app_options(parser)
+      parser.on("-f", "--file [FILE]", "File to update [default: #{default_file}]") do |f|
+        @file = f || default_file
+      end
+      parser.on("-s", "--section SECTION", "Section name (required)") { |s| @section = s }
+      parser.on("-p", "--prefix PREFIX", "Marker prefix (default: #)") { |p| @prefix = p }
+    end
+
+    def default_file
+      File.join(ENV.fetch("BASE_PATH"), "config.txt")
+    end
+
+    def use_default_file
+      @file = default_file
+    end
+  end
+
+  # Subscriber class to modify content and log updates
+  class Updater
+    def initialize(name:, prefix:, logger:)
+      @name = name
+      @prefix = prefix
+      @logger = logger
+    end
+
+    def before_update(event)
+      @logger&.info("[#{@name}] (enter) new_content: #{event[:new_content].join("\n")}")
+      event[:new_content].unshift("#{@prefix} Modified by #{@name}")
+      @logger&.info("[#{@name}] (exit) new_content: #{event[:new_content].join("\n")}")
+    end
+
+    def after_update(event)
+      File.open(event[:file_path], "a") { |f| f.puts "#{@prefix} #{@name} Updated at #{Time.now}" }
+    end
+  end
+
+  def initialize
+    super(options: Options.new)
+    @display = ElxApp::Display.new(level: options.output_level)
+    @logger = Logger.new(File.join(ENV.fetch("LOG_PATH"), "subscribers.log"))
+  end
+
+  def run
+    raise "File path is required (--file)" unless options.file
+    raise "Section name is required (--section)" unless options.section
+    raise "At least one content line is required" if args.empty?
+
+    updater = ElxApp::FileSectionUpdater.new(
+      file_path: options.file,
+      section: options.section,
+      prefix: options.prefix,
+      content: args
+    )
+
+    # Subscribe two updaters to modify content
+    updater.subscribe(Updater.new(name: "Updater1", prefix: options.prefix, logger: @logger))
+    updater.subscribe(Updater.new(name: "Updater2", prefix: options.prefix, logger: @logger))
+
+    updater.update
+    @display.info("Updated section '#{options.section}' in '#{options.file}' with subscribers", color: true)
+  end
+end
+
+def main
+  app = SubscribersUpdaterApp.new
+  app.on(:parsed) do |_o, options, _args|
+    options.use_default_file unless options.file
+  end
+  app.parse(ARGV)
+  app.run
+rescue ElxApp::ExitError => e
+  exit e.status_code
+rescue StandardError => e
+  puts Rainbow("Error: #{e.message}").red.bright
+  exit 1
+end
+
+main if $PROGRAM_NAME == __FILE__

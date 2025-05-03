@@ -25,7 +25,7 @@ RSpec.describe "Helpline CLI Integration" do
   describe "--show-options" do
     it "displays options state" do
       result = expect_successful_command(cmd, "--show-options", "arg1")
-      expect(result[:stdout]).to match(/Running helpline application...\nArgument given\n - arg1\n---- options/)
+      expect(result[:stdout]).to match(/Running helpline application...\nArgument given\n - arg1\n-*\nOptions configuration/)
       expect(result[:stdout]).to match(/app: helpline\n\s+version: 1.2.3/)
       expect(result[:stderr]).to be_empty
     end

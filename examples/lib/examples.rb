@@ -1,10 +1,16 @@
 # frozen_string_literal: true
 
+require "dotenv"
 require "rainbow"
 
+require "elx_app"
+
+Dotenv.load("examples/lib/.env")
+#
 # Shared module for examples
 #
 module Examples
+  #
   # Options class for examples
   #
   class Options < ElxApp::Options
@@ -12,13 +18,22 @@ module Examples
 
     def define_app_options(parser)
       parser.on("-s", "--show-options", "Display configured options") { @show_options = true }
-      parser.on("-t", "--template FILE", "Use template file for output") { |file| @template = file }
     end
   end
 
+  def self.options_names
+    %w[app version usage banner output_level log log_file log_level default_log]
+  end
+
+  # Initialize Display with INFO verbosity level
+  def self.display
+    ElxApp::Display.new(level: :info)
+  end
+
   def self.show_options(options)
-    all = %w[app version usage banner output_level log log_file log_level default_log template]
-    puts Rainbow("---- options ------------------------------------------").yellow
+    all = self.options_names
+    display = self.display
+    display.title1("Options configuration", color: :yellow)
     all.each do |opt|
       value = options.send(opt)
       value = multilines(value) if value.is_a?(String) && value.include?("\n")

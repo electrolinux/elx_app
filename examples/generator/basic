@@ -1,0 +1,81 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require "rainbow"
+require "yaml"
+require "elx_app"
+require "elx_app/generator"
+require "elx_app/options"
+
+# Simple CLI to generate a file using ElxApp::Generator from a Mustache template and YAML config.
+# Usage: ./basic.rb --config config.yaml --template template.mustache --output README.md
+# Example config.yaml:
+#   app_name: MyApp
+#   version: 1.0.0
+# Example template.mustache:
+#   # {{app_name}}
+#   Version: {{version}}
+# This will generate README.md with:
+#   # MyApp
+#   Version: 1.0.0
+class GeneratorApp < ElxApp::Application
+  class Options < ElxApp::Options
+    attr_reader :config, :template, :output
+
+    def initialize
+      super(app: "generator", usage: "Generate a file from a template\nUsage: generator [options]")
+    end
+
+    def define_app_options(parser)
+      parser.on("-c", "--config CONFIG", "YAML config file (required)") { |c| @config = c }
+      parser.on("-t", "--template TEMPLATE", "Mustache template file (required)") { |t| @template = t }
+      parser.on("-o", "--output OUTPUT", "Output file (required)") { |o| @output = o }
+    end
+  end
+
+  def initialize
+    super(options: Options.new)
+    @display = ElxApp::Display.new(level: options.output_level)
+  end
+
+  def run
+    validate_options
+    config_data = load_config(options.config)
+    generator = ElxApp::Generator.new(
+      template_path: options.template,
+      context: config_data
+    )
+
+    File.write(options.output, generator.render)
+    @display.info("Generated '#{options.output}' from '#{options.template}' using '#{options.config}'", color: true)
+  end
+
+  private
+
+  def validate_options
+    raise "Config file is required (--config)" unless options.config
+    raise "Template file is required (--template)" unless options.template
+    raise "Output file is required (--output)" unless options.output
+    raise "Config file does not exist" unless File.exist?(options.config)
+    raise "Template file does not exist" unless File.exist?(options.template)
+  end
+
+  def load_config(config_file)
+    YAML.load_file(config_file)
+  rescue StandardError => e
+    raise "Failed to load config: #{e.message}"
+  end
+end
+
+def main
+  app = GeneratorApp.new
+  app.parse(ARGV)
+  app.run
+rescue ElxApp::ExitError => e
+  exit e.status_code
+rescue StandardError => e
+  puts Rainbow("Error: #{e.message}").red.bright
+  exit 1
+end
+
+main if $PROGRAM_NAME == __FILE__

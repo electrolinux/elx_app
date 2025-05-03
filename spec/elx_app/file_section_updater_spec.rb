@@ -1,20 +1,32 @@
 # frozen_string_literal: true
 
 require "tmpdir"
+require "logger"
 
 require "spec_helper"
 require "elx_app/file_section_updater"
 
-# FSU_FILE = "test.txt"
+# Helper class for testing broadcast events
+class Updater
+  attr_reader :name, :logger, :prefix
 
-class BroadcastUpdater < ElxApp::FileSectionUpdater
-  def before_update(_existing, new_content)
-    new_content.unshift("#{prefix} before_update")
+  def initialize(name:, prefix:, logger:)
+    @name = name
+    @prefix = prefix
+    @logger = logger
+  end
+
+  def before_update(event)
+    @logger&.info("[#{name}] (enter) new_content: #{event[:new_content].join("\n")}")
+    event[:new_content].unshift("#{prefix} [#{name}] before_update")
+    @logger&.info("[#{name}] (exit) new_content: #{event[:new_content].join("\n")}")
+  end
+
+  def after_update(event)
+    File.open(event[:file_path], "a") { |f| f.puts "#{prefix} [#{name}] Updated at #{Time.now}" }
   end
 end
 
-# Tests for ElxApp::FileSectionUpdater
-#
 RSpec.describe ElxApp::FileSectionUpdater do
   let(:tmpdir) { Dir.mktmpdir }
   let(:file_path) { File.join(tmpdir, "test.txt") }
@@ -29,6 +41,7 @@ RSpec.describe ElxApp::FileSectionUpdater do
       content: content
     )
   end
+  let(:logger) { Logger.new("spec/support/log/fsu.log") }
 
   after do
     FileUtils.rm_rf(tmpdir)
@@ -49,9 +62,17 @@ RSpec.describe ElxApp::FileSectionUpdater do
       expect { described_class.new(file_path: file_path, section: section, prefix: nil) }
         .to raise_error(ArgumentError, /Prefix must be specified/)
     end
-  end
 
-  # --------------------------------------
+    it "raises ArgumentError for invalid content" do
+      expect { described_class.new(file_path: file_path, section: section, content: [nil, Object.new]) }
+        .to raise_error(ArgumentError, /Content must be an array of strings/)
+    end
+
+    it "converts content to strings" do
+      updater = described_class.new(file_path: file_path, section: section, content: [123, "text"])
+      expect(updater.content).to eq(%w[123 text])
+    end
+  end
 
   describe "#update" do
     context "when file does not exist" do
@@ -100,20 +121,25 @@ RSpec.describe ElxApp::FileSectionUpdater do
     end
   end
 
-  # --------------------------------------
-
-  describe "#update via broadcasted event" do
-    let(:broadcasted) do
-      BroadcastUpdater.new(
-        file_path: file_path,
-        section: section,
+  describe "#update with multiple subscribers" do
+    let(:updater1) do
+      Updater.new(
+        name: "Obj-1",
         prefix: prefix,
-        content: content
+        logger: logger
+      )
+    end
+    let(:updater2) do
+      Updater.new(
+        name: "Obj-2",
+        prefix: prefix,
+        logger: logger
       )
     end
 
     before do
-      broadcasted.subscribe(broadcasted)
+      updater.subscribe(updater1)
+      updater.subscribe(updater2)
     end
 
     context "when file exists with markers" do
@@ -127,10 +153,20 @@ RSpec.describe ElxApp::FileSectionUpdater do
         TXT
       end
 
-      it "replaces content between markers" do
-        broadcasted.update
-        text = "header\n## BEGIN section\n## before_update\nline1\nline2\n## END section\nfooter\n"
-        expect(File.read(file_path)).to eq text
+      it "replaces content between markers with before_update modification" do
+        updater.update
+        expected = [
+          "header",
+          "## BEGIN section",
+          "## [Obj-2] before_update",
+          "## [Obj-1] before_update",
+          "line1",
+          "line2",
+          "## END section",
+          "footer",
+          "## [Obj-1] Updated at"
+        ].join("\n")
+        expect(File.read(file_path)).to start_with(expected)
       end
     end
 
@@ -139,19 +175,21 @@ RSpec.describe ElxApp::FileSectionUpdater do
         File.write(file_path, "header\ncontent\nfooter\n")
       end
 
-      it "appends markers and content" do
-        broadcasted.update
-        expect(File.read(file_path)).to eq "header\ncontent\nfooter\n## BEGIN section\nline1\nline2\n## END section\n"
-      end
-    end
-
-    context "when markers are invalid" do
-      before do
-        File.write(file_path, "## END section\n## BEGIN section\n")
-      end
-
-      it "raises Error for invalid marker order" do
-        expect { broadcasted.update }.to raise_error(ElxApp::Error, /Invalid markers/)
+      it "appends markers and content with before_update modification" do
+        updater.update
+        expected = [
+          "header",
+          "content",
+          "footer",
+          "## BEGIN section",
+          "## [Obj-2] before_update",
+          "## [Obj-1] before_update",
+          "line1",
+          "line2",
+          "## END section",
+          "## [Obj-1] Updated at"
+        ].join("\n")
+        expect(File.read(file_path)).to start_with(expected)
       end
     end
   end

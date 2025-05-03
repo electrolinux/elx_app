@@ -1,0 +1,107 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require "rainbow"
+require "json"
+require "elx_app"
+require "elx_app/file_section_updater"
+require "elx_app/options"
+
+require_relative "../lib/examples"
+
+# CLI to update a section in a text file using content from another file.
+# Supports plain text or JSON input files.
+# Usage: ./from_file.rb --file config.txt --section database --input settings.json
+# If settings.json contains {"host": "localhost", "port": 5432}, config.txt will be updated like:
+# ## BEGIN database
+# host: localhost
+# port: 5432
+# ## END database
+class FromFileUpdaterApp < ElxApp::Application
+  class Options < ElxApp::Options
+    attr_reader :file, :section, :prefix, :input
+
+    def initialize
+      super(app: "from_file_updater", usage: "Update a section using content from a file\nUsage: from_file_updater [options]")
+      @prefix = "#"
+    end
+
+    def define_app_options(parser)
+      parser.on("-f", "--file [FILE]", "File to update [default: #{default_file}]") do |f|
+        @file = f || default_file
+      end
+      parser.on("-s", "--section SECTION", "Section name (required)") { |s| @section = s }
+      parser.on("-p", "--prefix PREFIX", "Marker prefix (default: #)") { |p| @prefix = p }
+      parser.on("-f", "--input [INPUT]", "Input file with content [default: #{input_file}]") do |f|
+        @file = f || input_file
+      end
+    end
+
+    def default_file
+      File.join(ENV.fetch("BASE_PATH"), "config.txt")
+    end
+
+    def use_default_file
+      @file = default_file
+    end
+
+    def input_file
+      File.join(ENV.fetch("BASE_PATH"), "settings.json")
+    end
+
+    def use_input_file
+      @input = default_file
+    end
+  end
+
+  def initialize
+    super(options: Options.new)
+    @display = ElxApp::Display.new(level: options.output_level)
+  end
+
+  def run
+    raise "File path is required (--file)" unless options.file
+    raise "Section name is required (--section)" unless options.section
+    raise "Input file is required (--input)" unless options.input
+    raise "Input file does not exist" unless File.exist?(options.input)
+
+    content = read_input_file(options.input)
+    updater = ElxApp::FileSectionUpdater.new(
+      file_path: options.file,
+      section: options.section,
+      prefix: options.prefix,
+      content: content
+    )
+
+    updater.update
+    @display.info("Updated section '#{options.section}' in '#{options.file}' with content from '#{options.input}'",
+                  color: true)
+  end
+
+  private
+
+  def read_input_file(input_file)
+    if input_file.end_with?(".json")
+      JSON.parse(File.read(input_file)).map { |k, v| "#{k}: #{v}" }
+    else
+      File.readlines(input_file, chomp: true)
+    end
+  end
+end
+
+def main
+  app = FromFileUpdaterApp.new
+  app.on(:parsed) do |_o, options, _args|
+    options.use_default_file unless options.file
+    options.use_input_file unless options.input
+  end
+  app.parse(ARGV)
+  app.run
+rescue ElxApp::ExitError => e
+  exit e.status_code
+rescue StandardError => e
+  puts Rainbow("Error: #{e.message}").red.bright
+  exit 1
+end
+
+main if $PROGRAM_NAME == __FILE__

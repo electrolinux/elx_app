@@ -1,0 +1,70 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require "rainbow"
+require "logger"
+
+require "elx_app"
+require "elx_app/cli"
+require "elx_app/options"
+
+require_relative "../lib/examples"
+
+# CLI to run a pipeline (ls <dir> | grep <pattern> | wc -l) and display the count of matching files.
+# Usage: examples/cli/pipeline_count.rb --dir spec --pattern cli
+# Example: ls spec | grep cli | wc -l
+# Output: Number of files in spec/ matching "cli"
+class PipelineCountApp < ElxApp::Application
+  class Options < ElxApp::Options
+    attr_reader :dir, :pattern
+
+    def initialize
+      super(app: "pipeline_count", usage: "Count files matching a pattern in a directory\nUsage: pipeline_count [options]")
+    end
+
+    def define_app_options(parser)
+      parser.on("-d", "--dir DIR", "Directory to search (required)") { |d| @dir = d }
+      parser.on("-p", "--pattern PATTERN", "Pattern to match (required)") { |p| @pattern = p }
+    end
+  end
+
+  def initialize
+    super(options: Options.new)
+    @display = ElxApp::Display.new(level: options.output_level)
+    @logger = Logger.new(File.join(ENV.fetch("LOG_PATH"), "pipeline_count.log"))
+  end
+
+  def run
+    raise "Directory is required (--dir)" unless options.dir
+    raise "Pattern is required (--pattern)" unless options.pattern
+    raise "Directory does not exist" unless Dir.exist?(options.dir)
+
+    cli = ElxApp::Cli.new(logger: @logger)
+    pipeline = [
+      %W[ls #{options.dir}],
+      %W[grep #{options.pattern}],
+      %w[wc -l]
+    ]
+
+    count = cli.pipeline(*pipeline, raise_on_error: false).strip.to_i
+    if cli.error
+      @display.error("Pipeline failed: #{cli.error}", color: true)
+      exit 1
+    else
+      @display.info("Found #{count} files in '#{options.dir}' matching '#{options.pattern}'", color: true)
+    end
+  end
+end
+
+def main
+  app = PipelineCountApp.new
+  app.parse(ARGV)
+  app.run
+rescue ElxApp::ExitError => e
+  exit e.status_code
+rescue StandardError => e
+  puts Rainbow("Error: #{e.message}").red.bright
+  exit 1
+end
+
+main if $PROGRAM_NAME == __FILE__

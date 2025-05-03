@@ -19,7 +19,7 @@ module ElxApp
 
   # Raised when the application needs to exit with a specific status code.
   # rubocop:disable Lint/MissingSuper
-  class ExitError < StandardError
+  class ExitError < Error
     # @param status_code [Integer] The exit status code (default: 1)
     # @param message [String] Exit status message
     def initialize(status_code = 1, message = nil)
@@ -65,6 +65,15 @@ module ElxApp
   class PathNotWritableError < PathError
     def default_message
       "Path '#{path}' is not writable"
+    end
+  end
+
+  class CliError < Error
+    attr_reader :output
+
+    def initialize(message = nil, output = nil)
+      super(message)
+      @output = output
     end
   end
   # rubocop:enable Style/Documentation
