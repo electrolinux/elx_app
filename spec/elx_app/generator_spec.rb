@@ -3,7 +3,7 @@
 require "tmpdir"
 
 require "spec_helper"
-# require "elx_app/generator"
+require "elx_app/generator"
 
 RSpec.describe ElxApp::Generator do
   let(:tmpdir) { Dir.mktmpdir }

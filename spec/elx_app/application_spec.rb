@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 require "tmpdir"
+require "fileutils"
+
 require "spec_helper"
 require "elx_app/application"
 require "elx_app/options"
@@ -13,16 +15,8 @@ RSpec.describe ElxApp::Application do
   let(:options) { ElxApp::Options.new(app: "test_app", usage: "Test app", version: "1.0.0") }
   let(:app) { described_class.new(options: options) }
 
-  # before do
-  #   ENV["APP_ENV"] = "test"
-  #   @stdout = $stdout
-  #   $stdout = StringIO.new
-  # end
-
   after do
-    # $stdout = @stdout
     FileUtils.rm_rf(tmpdir)
-    # ENV.delete("APP_ENV")
   end
 
   describe "#initialize" do

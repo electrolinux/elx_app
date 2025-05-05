@@ -1,102 +1,111 @@
 # frozen_string_literal: true
 
+require "fileutils"
+require "tmpdir"
 require "spec_helper"
 
-CFG_PATH = "spec/support/config"
-CFG_MAIN = "main.yml"
-CFG_ONE  = "loader_one.yml"
-CFG_TWO  = "loader_two.yml"
-CFG_FOO  = "foobar.yml"
-CFG_BAD1 = "bad1.yml"
-CFG_BAD2 = "bad2.yml"
-CFG_BAD3 = "bad3.yml"
-CFG_BAD4 = "bad4.yml"
-
 # rubocop:disable Metrics/MethodLength
-def create_demo_config
-  cfg_file = File.join(CFG_PATH, CFG_MAIN)
+def create_demo_config(path, demo)
+  cfg_file = File.join(path, demo["main"])
   File.write(cfg_file, <<~YML)
     ---
     level_1:
-      loader_1: file:#{CFG_ONE}
+      loader_1: file:#{demo["one"]}
       subkey:
-        loader_2: file:#{CFG_TWO}
-    path: #{CFG_PATH}
+        loader_2: file:#{demo["two"]}
+    path: #{path}
     configfile: #{cfg_file}
     foo:
       bar: baz
   YML
 
-  cfg_one = File.join(CFG_PATH, CFG_ONE)
-  File.write(cfg_one, <<~YML1)
+  cfg_one = File.join(path, demo["one"])
+  File.write(cfg_one, <<~YML)
     ---
     loader_1:
       foo: foo from loader_one
-    path: #{CFG_PATH}
+    path: #{path}
     configfile: #{cfg_one}
-  YML1
+  YML
 
-  cfg_two = File.join(CFG_PATH, CFG_TWO)
-  File.write(cfg_two, <<~YML2)
+  cfg_two = File.join(path, demo["two"])
+  File.write(cfg_two, <<~YML)
     ---
     loader_2:
       bar: bar from loader_two
-    path: #{CFG_PATH}
+    path: #{path}
     configfile: #{cfg_two}
-  YML2
+  YML
 
-  bad1_cfg = File.join(CFG_PATH, CFG_BAD1)
-  File.write(bad1_cfg, <<~YML3)
+  bad1_cfg = File.join(path, demo["bad1"])
+  File.write(bad1_cfg, <<~YML)
     ---
     noloader: file:not-a-file.yml
-    path: #{CFG_PATH}
+    path: #{path}
     configfile: #{bad1_cfg}
-  YML3
+  YML
 
-  bad2_cfg = File.join(CFG_PATH, CFG_BAD2)
-  File.write(bad2_cfg, <<~YML4)
+  nokey_cfg = File.join(path, "nokey.yml")
+  File.write(nokey_cfg, <<~YML)
     ---
-    nokey: file:#{CFG_ONE}
-    path: #{CFG_PATH}
-    configfile: #{bad2_cfg}
-  YML4
+    path: #{path}
+    configfile: #{nokey_cfg}
+  YML
 
-  bad3_cfg = File.join(CFG_PATH, CFG_BAD3)
-  File.write(bad3_cfg, <<~YML5)
+  bad2_cfg = File.join(path, demo["bad2"])
+  File.write(bad2_cfg, <<~YML)
+    ---
+    nokey: file:nokey.yml
+    path: #{path}
+    configfile: #{bad2_cfg}
+  YML
+
+  bad3_cfg = File.join(path, demo["bad3"])
+  File.write(bad3_cfg, <<~YML)
     ---
     key: value
     other: [invalid: yaml: here]
-  YML5
+  YML
 
-  bad4_cfg = File.join(CFG_PATH, CFG_BAD4)
-  File.write(bad4_cfg, <<~YML5)
+  bad4_cfg = File.join(path, demo["bad4"])
+  File.write(bad4_cfg, <<~YML)
     ---
     - item one
     - item two
-  YML5
+  YML
 
-  foobar_cfg = File.join(CFG_PATH, CFG_FOO)
-  File.write(foobar_cfg, <<~YML6)
+  foobar_cfg = File.join(path, "foo")
+  File.write(foobar_cfg, <<~YML)
     ---
     foo:
       bar: baz
-  YML6
+  YML
 end
 # rubocop:enable Metrics/MethodLength
 
 RSpec.describe ElxApp::Config do
+  let(:demo) do
+    {
+      "main" => "main.yml",
+      "one" => "loader_one.yml",
+      "two" => "loader_two.yml",
+      "foo" => "foobar.yml",
+      "bad1" => "bad1.yml",
+      "bad2" => "bad2.yml",
+      "bad3" => "bad3.yml",
+      "bad4" => "bad4.yml"
+    }
+  end
   let(:config) { described_class.new({ "foo" => { "bar" => { "baz" => "qux" } } }) }
-  let(:cfg_path) { CFG_PATH }
-  let(:cfg) { described_class.from_file(File.join(cfg_path, CFG_MAIN)) }
+  let(:cfg_path) { Dir.mktmpdir }
+  let(:cfg) { described_class.from_file(File.join(cfg_path, demo["main"])) }
 
   before do
-    FileUtils.mkdir_p(cfg_path)
-    FileUtils.rm_rf("#{cfg_path}/*")
-    create_demo_config
+    create_demo_config(cfg_path, demo)
   end
 
   after do
-    FileUtils.rm_rf("#{cfg_path}/*")
+    FileUtils.rm_rf(cfg_path)
   end
 
   describe "#get" do
@@ -120,7 +129,7 @@ RSpec.describe ElxApp::Config do
       end
 
       it "has a configfile key" do
-        expect(cfg.get("configfile")).to eq File.join(cfg_path, CFG_MAIN)
+        expect(cfg.get("configfile")).to eq File.join(cfg_path, demo["main"])
       end
     end
 
@@ -165,22 +174,22 @@ RSpec.describe ElxApp::Config do
     end
 
     it "raise LoaderFileNotFoundError when file not found" do
-      bad1 = File.join(cfg_path, CFG_BAD1)
+      bad1 = File.join(cfg_path, demo["bad1"])
       expect { described_class.from_file(bad1) }.to raise_error(ElxApp::LoaderFileNotFoundError)
     end
 
     it "raise LoaderKeyNotFoundError when loader miss related key" do
-      bad2 = File.join(cfg_path, CFG_BAD2)
+      bad2 = File.join(cfg_path, demo["bad2"])
       expect { described_class.from_file(bad2) }.to raise_error(ElxApp::LoaderKeyNotFoundError)
     end
 
     it "raise Error for invalid YAML in file" do
-      bad3 = File.join(cfg_path, CFG_BAD3)
+      bad3 = File.join(cfg_path, demo["bad3"])
       expect { described_class.from_file(bad3) }.to raise_error(StandardError, /Failed to parse YAML file/)
     end
 
     it "raise Error when loaded YAML is not a Hash" do
-      bad4 = File.join(cfg_path, CFG_BAD4)
+      bad4 = File.join(cfg_path, demo["bad4"])
       expect { described_class.from_file(bad4) }.to raise_error(StandardError, /Invalid YAML: must be a Hash/)
     end
   end

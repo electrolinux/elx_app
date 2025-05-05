@@ -7,12 +7,12 @@ require "elx_app/path_utils"
 
 RSpec.describe ElxApp::PathUtils do
   let(:tmpdir) { Dir.mktmpdir }
-  let(:klass) do
+  let(:demo) do
     Class.new do
       include ElxApp::PathUtils
     end
   end
-  let(:instance) { klass.new }
+  let(:instance) { demo.new }
 
   after do
     FileUtils.rm_rf(tmpdir)

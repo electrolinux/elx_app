@@ -2,19 +2,19 @@
 
 require "yaml"
 
-#require "elx_app/config"
+# require "elx_app/config"
 require "elx_app/path_utils"
 
 module ElxApp
   ##
   # ConfigBuilder: build a config file from a glob
   #
-  class ConfigBuilder# < Config
+  class ConfigBuilder
     include PathUtils
 
     attr_reader :name, :filename, :glob, :files
 
-    def initialize(name:, filename:, glob: '**/*.yml')
+    def initialize(name:, filename:, glob: "**/*.yml")
       check_args(name: name, filename: filename, glob: glob)
       @name     = name
       @filename = filename
@@ -49,12 +49,12 @@ module ElxApp
         "configfile" => filename
       }
       yaml = YAML.dump(settings)
-      header = <<~header
+      header = <<~HEADER
         # Don't modify this file, it will be automatically recreated
         # from '#{@glob}'
         # (excluding '#{filename}')
-      header
-      File.write(filename, "#{header}#{yaml}" )
+      HEADER
+      File.write(filename, "#{header}#{yaml}")
       settings
     end
 
@@ -76,6 +76,7 @@ module ElxApp
       @glob = File.join(File.dirname(filename), glob) if glob.start_with?(/\*|\?/)
       files = Dir.glob(@glob).reject { |file| file == filename }
       raise Error, "glob yield no files" if files.empty?
+
       @files = files
     end
   end

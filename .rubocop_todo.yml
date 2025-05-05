@@ -53,8 +53,11 @@ Metrics/AbcSize:
 
 # Offense count: 3
 # Configuration parameters: CountComments, CountAsOne.
+# default: Max 100
+# increased for lib/elx_app/opions (101)
 Metrics/ClassLength:
-  Max: 110
+  CountAsOne: ['array', 'hash', 'heredoc', 'method_call']
+  Max: 101
 
 # Offense count: 4
 # Configuration parameters: AllowedMethods, AllowedPatterns.

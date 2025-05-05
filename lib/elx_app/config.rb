@@ -1,7 +1,9 @@
 # frozen_string_literal: true
 
 require "yaml"
+
 require "elx_app/path_utils"
+require "elx_app/config_loader"
 
 module ElxApp
   ##
@@ -9,10 +11,10 @@ module ElxApp
   #
   class Config
     include PathUtils
+    include ConfigLoader
 
-    attr_reader :settings, :loaders
+    attr_reader :settings, :loaders, :builders
 
-    FILE_LOADER_PREFIX = "file:"
     VAR_CONFIGFILE = "configfile"
 
     def initialize(settings = {}, app: nil, default_settings: nil)
@@ -38,12 +40,12 @@ module ElxApp
       end
     end
 
-    def self.new_from_file(path)
-      new.ensure_writable_file(path)
+    def self.new_from_file(filename)
+      new.ensure_writable_file(filename)
 
       new.tap do |cfg|
-        cfg.set("path", File.dirname(path))
-        cfg.set("configfile", path)
+        cfg.set("filename", File.dirname(filename))
+        cfg.set("configfile", filename)
       end
     end
 
@@ -70,17 +72,7 @@ module ElxApp
 
       begin
         new_settings = settings.dup
-        loaders_written = {}
-        @loaders.each do |key, loader|
-          file_path = loader.get("path")
-          unless loaders_written.key?(file_path)
-            write_loader_from_key(loader, key)
-            loaders_written[file_path] = loader
-          end
-          cfg_file = loader.get("configfile")
-          value = cfg_file.gsub("#{get("path")}/", "file:")
-          overwrite_loader_key_value(key, value, new_settings)
-        end
+        write_loaders(new_settings)
         File.write(settings[VAR_CONFIGFILE], YAML.dump(new_settings))
       rescue Errno::EACCES => e
         raise "Cannot write to config file '#{settings[VAR_CONFIGFILE]}': #{e.message}"
@@ -91,53 +83,6 @@ module ElxApp
       return false unless settings.key?("configfile")
 
       File.writable?(settings["configfile"])
-    end
-
-    private
-
-    def file_loader?(value)
-      value.is_a?(String) && value.start_with?(FILE_LOADER_PREFIX)
-    end
-
-    def resolve_loaders(hash, prefix = "")
-      hash.each do |key, value|
-        full_key = prefix.empty? ? key.to_s : "#{prefix}.#{key}"
-        if file_loader?(value)
-          path = value.sub(FILE_LOADER_PREFIX, "")
-          full_path = File.join(settings["path"] || Dir.pwd, path)
-          add_loader(key, full_path, prefix)
-        elsif value.is_a?(Hash)
-          resolve_loaders(value, full_key)
-        end
-      end
-    end
-
-    def add_loader(key, full_path, prefix = "")
-      unless File.exist?(full_path) && File.readable?(full_path)
-        raise LoaderFileNotFoundError, "Loader file '#{full_path}' not found or unreadable"
-      end
-
-      full_key = prefix.empty? ? key.to_s : "#{prefix}.#{key}"
-      loader = @loaders.key?(full_path) ? @loaders[full_path] : Config.from_file(full_path)
-      # ensure loader has specified key
-      raise LoaderKeyNotFoundError, "Loader file '#{full_path}' miss a '#{key}' key" unless loader.key?(key)
-
-      # replace @settings[full_key]
-      set(full_key, loader.get(key))
-      # only add first loader for each full_path
-      @loaders[full_key] = loader unless @loaders.key?(full_path)
-    end
-
-    def overwrite_loader_key_value(key, value, new_settings)
-      keys = key.to_s.split(".")
-      last = keys.pop
-      hash = keys.reduce(new_settings) { |h, k| h[k] ||= {} }
-      hash[last] = value
-    end
-
-    def write_loader_from_key(loader, key)
-      loader.set(key.split(".").pop, get(key))
-      loader.write
     end
   end
 end

@@ -1,7 +1,9 @@
 ## [Unreleased]
 
-## [0.1.15] - 2025-05-03
+## [0.1.15] - 2025-05-05
 
+- Add `ElxApp::ConfigBuilder` class + spec file
+- Add `ElxApp::ConfigLoader` module (with code from `ElxApp::Config`)
 - Fixed bug in `examples/file_section_updater/from_file`
 - Improved `ElxApp::FileSectionUpdater`
 - Ajusted specs
