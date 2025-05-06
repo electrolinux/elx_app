@@ -35,10 +35,9 @@ module ElxApp
         data = YAML.load_file(cfg_file)
         raise "Invalid YAML: must be a Hash" unless data.is_a?(Hash)
 
-        new(data).tap do |cfg|
-          cfg.set("path", File.dirname(cfg_file)) unless cfg.key?("path")
-          cfg.set("configfile", cfg_file) unless cfg.key?("configfile")
-        end
+        data["path"] = File.dirname(cfg_file) unless data.key?("path")
+        data["configfile"] = cfg_file unless data.key?("configfile")
+        new(data)
       rescue Psych::SyntaxError => e
         raise "Failed to parse YAML file '#{cfg_file}': #{e.message}"
       end

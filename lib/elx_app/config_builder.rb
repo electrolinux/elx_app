@@ -75,7 +75,7 @@ module ElxApp
     def load_files
       @glob = File.join(File.dirname(filename), glob)
       files = Dir.glob(@glob).reject { |file| file == filename }
-      raise Error, "glob yield no files" if files.empty?
+      raise Error, "glob [#{@glob}] yield no files" if files.empty?
 
       @files = files
     end

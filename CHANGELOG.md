@@ -1,5 +1,10 @@
 ## [Unreleased]
 
+## [0.1.17] - 2025-05-06
+
+- Improve `ConfigBuilder` glob error report
+- Improve (?) 'Config.form_file', don't use `tap`
+
 ## [0.1.16] - 2025-05-06
 
 - Fix `ElxApp::ConfigLoader`
