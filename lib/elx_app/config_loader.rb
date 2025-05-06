@@ -84,11 +84,10 @@ module ElxApp
       full_key = prefix.empty? ? key.to_s : "#{prefix}.#{key}"
       full_path = File.join(settings["path"] || Dir.pwd, file)
       ConfigBuilder.new(name: full_key, filename: full_path, glob: glob)
-      # @builder[full_key] = {filename: file, glob: glob} unless @builders.key?(full_key)
       add_loader(key, full_path, prefix)
       return if @builders.key?(full_key)
 
-      @builder[full_key] = {
+      @builders[full_key] = {
         loader: loaders[full_key],
         builder: { file: file, glob: glob }
       }

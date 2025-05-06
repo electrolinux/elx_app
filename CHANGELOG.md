@@ -1,5 +1,12 @@
 ## [Unreleased]
 
+## [0.1.16] - 2025-05-06
+
+- Fix `ElxApp::ConfigLoader`
+- Fix `ElxApp::ConfigBuilder`
+- Improve `ElxApp::Config`
+- Augment and improve tests
+
 ## [0.1.15] - 2025-05-05
 
 - Add `ElxApp::ConfigBuilder` class + spec file

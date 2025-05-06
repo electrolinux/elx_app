@@ -14,7 +14,7 @@ def create_demo(path)
     File.write("#{path}/items/item#{x}.yml", <<~YML)
       ---
       name: item_#{x}
-      price: 20#{x}.00
+      price: #{20 * x}.00
     YML
   end
 end
@@ -76,6 +76,12 @@ module ElxApp
         it "create the specified config file" do
           filename = "#{tmpdir}/items.yml"
           cb_class.new(name: "items", filename: filename, glob: "**/*.yml")
+          expect(File.exist?(filename)).to be true
+        end
+
+        it "create the specified config file version 2" do
+          filename = "#{tmpdir}/items.yml"
+          cb_class.new(name: "items", filename: filename, glob: "items/*.yml")
           expect(File.exist?(filename)).to be true
         end
 

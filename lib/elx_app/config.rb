@@ -21,10 +21,14 @@ module ElxApp
       @app      = app || File.basename($PROGRAM_NAME, File.extname($PROGRAM_NAME))
       @settings = default_settings&.deep_merge(settings) || settings
       @loaders  = {}
+      @builders = {}
       resolve_loaders(@settings)
     end
 
-    def self.from_file(cfg_file)
+    def self.from_file(cfg_file, must_exist: false)
+      if must_exist && !(File.exist?(cfg_file) && File.readable?(cfg_file))
+        raise ConfigFileNotFoundError, "File '#{cfg_file}' not found or unreadable"
+      end
       return new_from_file(cfg_file) unless File.exist?(cfg_file) && File.readable?(cfg_file)
 
       begin
@@ -49,22 +53,75 @@ module ElxApp
       end
     end
 
+    # Checks if a key exists in the settings.
+    # Supports nested keys (e.g., "foo.bar") and array indices (e.g., "foo.0.name").
     def key?(key)
-      keys  = key.to_s.split(".")
-      value = keys.reduce(settings) { |h, k| h&.dig(k) } || false
-      !!value
+      keys = key.to_s.split(".")
+      current = settings
+
+      keys.each do |k|
+        if current.is_a?(Array) && k =~ /\A\d+\z/
+          index = k.to_i
+          return false unless index < current.length
+
+          current = current[index]
+        elsif current.is_a?(Hash)
+          return false unless current.key?(k)
+
+          current = current[k]
+        else
+          return false
+        end
+      end
+
+      true
     end
 
+    # Retrieves a value for a key, with an optional default if the key is missing.
+    # Supports nested keys (e.g., "foo.bar") and array indices (e.g., "foo.0.name").
     def get(key, default = nil)
       keys = key.to_s.split(".")
-      keys.reduce(settings) { |h, k| h&.dig(k) } || default
+      current = settings
+
+      keys.each do |k|
+        if current.is_a?(Array) && k =~ /\A\d+\z/
+          index = k.to_i
+          return default unless index < current.length
+
+          current = current[index]
+        elsif current.is_a?(Hash)
+          return default unless current.key?(k)
+
+          current = current[k]
+        else
+          raise InvalidKeyError, "Cannot access '#{k}' in #{current.class} at path '#{key}'"
+        end
+      end
+
+      current.nil? ? default : current
     end
 
+    # Sets a value for a key, creating nested hashes as needed.
+    # Supports nested keys (e.g., "foo.bar") but does not support setting array elements directly.
     def set(key, value)
       keys = key.to_s.split(".")
       last = keys.pop
-      hash = keys.reduce(settings) { |h, k| h[k] ||= {} }
-      hash[last] = value
+      current = settings
+
+      keys.each do |k|
+        if current.is_a?(Array) && k =~ /\A\d+\z/
+          k.to_i
+          raise InvalidKeyError, "Cannot set value in array at index '#{k}' in path '#{key}'"
+        elsif current.is_a?(Hash)
+          current = current[k] ||= {}
+        else
+          raise InvalidKeyError, "Cannot access '#{k}' in #{current.class} at path '#{key}'"
+        end
+      end
+
+      raise InvalidKeyError, "Cannot set '#{last}' in #{current.class} at path '#{key}'" unless current.is_a?(Hash)
+
+      current[last] = value
     end
 
     def write

@@ -14,8 +14,10 @@ module ElxApp
   class Error < StandardError; end
 
   # Config specific errors
+  class ConfigFileNotFoundError < Error; end
   class LoaderFileNotFoundError < Error; end
   class LoaderKeyNotFoundError < Error; end
+  class InvalidKeyError < Error; end
 
   # Raised when the application needs to exit with a specific status code.
   # rubocop:disable Lint/MissingSuper
