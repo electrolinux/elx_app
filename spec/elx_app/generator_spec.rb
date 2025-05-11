@@ -5,6 +5,24 @@ require "tmpdir"
 require "spec_helper"
 require "elx_app/generator"
 
+class Renderer
+  attr_reader :config
+  def initialize(config)
+    config.set("foo.bar", "rendered")
+    config.set("path", "inline renderer")
+    @config = config
+  end
+
+  def before_render(event)
+    # pp event; exit 0
+    event[:config] = @config
+  end
+
+  def after_render(event)
+    event[:rendered] = "Decorated render: #{event[:rendered]}"
+  end
+end
+
 RSpec.describe ElxApp::Generator do
   let(:tmpdir) { Dir.mktmpdir }
   let(:config) { ElxApp::Config.new({ "foo" => { "bar" => "baz" }, "path" => tmpdir, "configfile" => "test.yml" }) }
@@ -39,6 +57,23 @@ RSpec.describe ElxApp::Generator do
     it "renders the template with config data" do
       generator = described_class.new(template_file: template_file, config: config)
       expect(generator.render).to eq "Hello, baz from #{tmpdir}"
+    end
+
+    context "using successful events" do
+      let(:renderer) { Renderer.new(config)}
+      let(:ev_gen) { described_class.new(template_file: template_file, config: config) }
+
+      before do
+        ev_gen.subscribe(renderer)
+      end
+
+      it "render the template via :before_render event" do
+        expect(ev_gen.render).to match(/Hello, rendered from inline renderer/)
+      end
+
+      it "update the template via :after_render event" do
+        expect(ev_gen.render).to match(/Decorated render: Hello, /)
+      end
     end
   end
 end

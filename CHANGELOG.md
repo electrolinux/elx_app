@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+## [0.1.18] - 2025-05-11
+
+- Improve `Generator`, add `before_render` and `after_event` events
+
 ## [0.1.17] - 2025-05-06
 
 - Improve `ConfigBuilder` glob error report

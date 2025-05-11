@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "mustache"
+require "wisper"
 
 require "elx_app/config"
 require "elx_app/path_utils"
@@ -13,6 +14,7 @@ module ElxApp
   #
   class Generator
     include PathUtils
+    include Wisper::Publisher
 
     attr_reader :template, :config
 
@@ -29,7 +31,12 @@ module ElxApp
     # Renders the template with the configuration data
     # @return [String] Rendered template output
     def render
-      Mustache.render(template, config.settings)
+      event = {template: template, config: config, rendered: nil}
+      broadcast(:before_render, event)
+      rendered = event.fetch(:rendered).nil? ? Mustache.render(template, config.settings) : event.fetch(:rendered)
+      event = {rendered: rendered}
+      broadcast(:after_render, event)
+      event[:rendered]
     end
 
     private
