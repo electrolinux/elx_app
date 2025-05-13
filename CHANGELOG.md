@@ -1,5 +1,11 @@
 ## [Unreleased]
 
+- based on rubocop offenses:
+  - refactor `Application.initialize_config`
+  - refactor `Cli.pipeline`
+  - refactor `Config.from_file`
+  - refactor `Display`
+
 ## [0.1.19] - 2025-05-13
 
 - Improve `spec/integration_helper.rb` (and integration specs)

@@ -84,27 +84,27 @@ module ElxApp
     end
 
     # Standard verbosity methods
-    def critical(message = nil, color: false, format: :text, report: false, &)
+    def critical(message = nil, color: false, report: false, &)
       output(CRITICAL, message, color: color, report: report, &)
     end
 
     alias error critical
 
-    def quiet(message = nil, color: false, format: :text, report: false, &)
+    def quiet(message = nil, color: false, report: false, &)
       output(QUIET, message, color: color, report: report, &)
     end
 
-    def info(message = nil, color: false, format: :text, report: false, &)
+    def info(message = nil, color: false, report: false, &)
       output(INFO, message, color: color, report: report, &)
     end
 
     alias success info
 
-    def verbose(message = nil, color: false, format: :text, report: false, &)
+    def verbose(message = nil, color: false, report: false, &)
       output(VERBOSE, message, color: color, report: report, &)
     end
 
-    def debug(message = nil, color: false, format: :text, report: false, &)
+    def debug(message = nil, color: false, report: false, &)
       output(DEBUG, message, color: color, report: report, &)
     end
 

@@ -86,15 +86,11 @@ module ElxApp
     # Initializes the configuration from options.config_file
     # @return [ElxApp::Config]
     def initialize_config
-      return @config unless options.config && options.config_file
+      return cached_config if config_already_loaded?
 
-      ensure_readable_path(File.dirname(options.config_file))
-      @config = Config.from_file(options.config_file)
-      @logger&.debug("Loaded configuration: #{@config.to_h.inspect}")
-      @config
+      load_and_log_config
     rescue StandardError => e
-      @logger&.error("Failed to load configuration: #{e.message}")
-      raise Error, "Failed to load configuration: #{e.message}"
+      log_and_raise_error(e)
     end
 
     # Configures the logger based on options
@@ -112,6 +108,26 @@ module ElxApp
       @logger&.warn("Application quit during `parse`: #{message}") if message
       puts parser
       ElxApp.app_quit(status_code: status_code, message: message)
+    end
+
+    def cached_config
+      @config
+    end
+
+    def config_already_loaded?
+      !options.config || !options.config_file
+    end
+
+    def load_and_log_config
+      ensure_readable_path(File.dirname(options.config_file))
+      @config = Config.from_file(options.config_file)
+      @logger&.debug("Loaded configuration: #{@config.to_h.inspect}")
+      @config
+    end
+
+    def log_and_raise_error(error)
+      @logger&.error("Failed to load configuration: #{error.message}")
+      raise Error, "Failed to load configuration: #{error.message}"
     end
   end
 end

@@ -46,30 +46,12 @@ module ElxApp
     # @return [String] Output of the last command in the pipeline.
     # @raise [CliError] If raise_on_error is true and any command fails.
     def pipeline(*commands, raise_on_error: true, log_level: "debug", **opts)
+      return empty_output if commands.empty?
+
       cmds = normalize_pipeline(commands)
-      pipeline_str = cmds.map { |c| c.join(" ") }.join(" | ")
-      with_logging("Cli::pipeline [#{pipeline_str}]", level: log_level) do
-        stdout, statuses = Open3.pipeline_r(*cmds.map { |c| [env, *c] }, **opts)
-        @output = stdout.read
-        success = statuses.all? { |s| s.value.success? }
-        @error = statuses.map { |s| s.value.to_s }.join("; ") unless success
-        @status = statuses.last&.value
-        if raise_on_error && !success
-          raise CliError, "Pipeline failed: #{@error || "unknown error"}", @output
-        elsif !success
-          logger&.public_send(log_level, "Pipeline failed: #{@error || "unknown error"}")
-          @output = String.new
-        end
-
-        @output.force_encoding("UTF-8")
-      rescue Errno::ENOENT => e
-        @output = String.new
-        @error = "Pipeline failed: #{e.message}"
-        logger&.public_send(log_level, @error) unless raise_on_error
-        raise CliError, @error, @output if raise_on_error
-
-        @output.force_encoding("UTF-8")
-      end
+      execute_pipeline(cmds, raise_on_error, log_level, opts)
+    rescue Errno::ENOENT => e
+      handle_pipeline_error(e.message, raise_on_error, log_level)
     end
 
     private
@@ -111,6 +93,43 @@ module ElxApp
     # @return [Array<Array<String>>] Array of normalized commands.
     def pipes_from_string(command)
       command.split(/\s*\|\s*/).map { |p| normalize_command(p) }
+    end
+
+    def empty_output
+      String.new.force_encoding("UTF-8")
+    end
+
+    def execute_pipeline(cmds, raise_on_error, log_level, opts)
+      pipeline_str = cmds.map { |c| c.join(" ") }.join(" | ")
+      with_logging("Cli::pipeline [#{pipeline_str}]", level: log_level) do
+        stdout, statuses = Open3.pipeline_r(*cmds.map { |c| [env, *c] }, **opts)
+        process_pipeline_result(stdout, statuses, raise_on_error, log_level)
+      end
+    end
+
+    def process_pipeline_result(stdout, statuses, raise_on_error, log_level)
+      @output = stdout.read
+      @status = statuses.last&.value
+      return @output.force_encoding("UTF-8") if statuses.all? { |s| s.value.success? }
+
+      handle_pipeline_failure(statuses, raise_on_error, log_level)
+    end
+
+    def handle_pipeline_failure(statuses, raise_on_error, log_level)
+      @error = statuses.map { |s| s.value.to_s }.join("; ")
+      error_message = "Pipeline failed: #{@error || "unknown error"}"
+      raise CliError, error_message, @output if raise_on_error
+
+      logger&.public_send(log_level, error_message)
+      empty_output
+    end
+
+    def handle_pipeline_error(message, raise_on_error, log_level)
+      @error = "Pipeline failed: #{message}"
+      logger&.public_send(log_level, @error) unless raise_on_error
+      raise CliError, @error, @output if raise_on_error
+
+      empty_output
     end
   end
 end

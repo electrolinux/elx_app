@@ -25,22 +25,17 @@ module ElxApp
       resolve_loaders(@settings)
     end
 
+    # Loads configuration from a YAML file.
+    # @param cfg_file [String] Path to the configuration file.
+    # @param must_exist [Boolean] Raise error if file is missing or unreadable (default: false).
+    # @return [ElxApp::Config] Configuration object.
+    # @raise [ConfigFileNotFoundError] If must_exist is true and file is missing/unreadable.
+    # @raise [StandardError] If YAML parsing fails or data is invalid.
     def self.from_file(cfg_file, must_exist: false)
-      if must_exist && !(File.exist?(cfg_file) && File.readable?(cfg_file))
-        raise ConfigFileNotFoundError, "File '#{cfg_file}' not found or unreadable"
-      end
-      return new_from_file(cfg_file) unless File.exist?(cfg_file) && File.readable?(cfg_file)
+      validate_file_access(cfg_file, must_exist)
+      return new_from_file(cfg_file) unless file_accessible?(cfg_file)
 
-      begin
-        data = YAML.load_file(cfg_file)
-        raise "Invalid YAML: must be a Hash" unless data.is_a?(Hash)
-
-        data["path"] = File.dirname(cfg_file) unless data.key?("path")
-        data["configfile"] = cfg_file unless data.key?("configfile")
-        new(data)
-      rescue Psych::SyntaxError => e
-        raise "Failed to parse YAML file '#{cfg_file}': #{e.message}"
-      end
+      build_config_from_yaml(cfg_file)
     end
 
     def self.new_from_file(filename)
@@ -139,6 +134,36 @@ module ElxApp
       return false unless settings.key?("configfile")
 
       File.writable?(settings["configfile"])
+    end
+
+    def self.validate_file_access(cfg_file, must_exist)
+      return unless must_exist && !file_accessible?(cfg_file)
+
+      raise ConfigFileNotFoundError, "File '#{cfg_file}' not found or unreadable"
+    end
+
+    def self.file_accessible?(cfg_file)
+      File.exist?(cfg_file) && File.readable?(cfg_file)
+    end
+
+    def self.build_config_from_yaml(cfg_file)
+      data = load_yaml_file(cfg_file)
+      enrich_config_data(data, cfg_file)
+      new(data)
+    rescue Psych::SyntaxError => e
+      raise "Failed to parse YAML file '#{cfg_file}': #{e.message}"
+    end
+
+    def self.load_yaml_file(cfg_file)
+      data = YAML.load_file(cfg_file)
+      raise "Invalid YAML: must be a Hash" unless data.is_a?(Hash)
+
+      data
+    end
+
+    def self.enrich_config_data(data, cfg_file)
+      data["path"] = File.dirname(cfg_file) unless data.key?("path")
+      data["configfile"] = cfg_file unless data.key?("configfile")
     end
   end
 end
