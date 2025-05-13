@@ -20,7 +20,8 @@ RSpec.describe "Helpline CLI Integration" do
     it "processes arguments" do
       with_temp_dir do |dir|
         result = expect_successful_command(cmd, "arg1", "arg2", temp_dir: dir)
-        expect(result[:stdout]).to eq "Running helpline application...\nArguments given\n - arg1\n - arg2\n"
+        output = "Running helpline application...\nArguments given\n - arg1\n - arg2\n"
+        expect(result[:stdout]).to eq output
         expect(result[:stderr]).to be_empty
       end
     end

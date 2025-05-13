@@ -8,8 +8,7 @@ AllCops:
   TargetRubyVersion: 3.2
   NewCops: enable
   Exclude:
-    - "app_templates/**/*"
-    - "apps/**/*"
+    - "__*/**/*"
     - "bin/__*"
 
 Style/StringLiterals:
@@ -19,9 +18,6 @@ Style/StringLiterals:
 Style/StringLiteralsInInterpolation:
   Enabled: true
   EnforcedStyle: double_quotes
-
-# Layout/LineLength:
-#   Max: 120
 
 RSpec/MessageSpies:
   Enabled: true
