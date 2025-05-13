@@ -31,10 +31,10 @@ module ElxApp
     # Renders the template with the configuration data
     # @return [String] Rendered template output
     def render
-      event = {template: template, config: config, rendered: nil}
+      event = { template: template, config: config, rendered: nil }
       broadcast(:before_render, event)
       rendered = event.fetch(:rendered).nil? ? Mustache.render(template, config.settings) : event.fetch(:rendered)
-      event = {rendered: rendered}
+      event = { rendered: rendered }
       broadcast(:after_render, event)
       event[:rendered]
     end

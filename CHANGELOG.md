@@ -1,5 +1,10 @@
 ## [Unreleased]
 
+## [0.1.19] - 2025-05-13
+
+- Improve `spec/integration_helper.rb` (and integration specs)
+- Remove `app_templates` and `apps` folders
+
 ## [0.1.18] - 2025-05-11
 
 - Improve `Generator`, add `before_render` and `after_event` events

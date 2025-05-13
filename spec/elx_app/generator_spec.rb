@@ -7,6 +7,7 @@ require "elx_app/generator"
 
 class Renderer
   attr_reader :config
+
   def initialize(config)
     config.set("foo.bar", "rendered")
     config.set("path", "inline renderer")
@@ -15,7 +16,8 @@ class Renderer
 
   def before_render(event)
     # pp event; exit 0
-    event[:config] = @config
+    # event[:config] = @config
+    event[:rendered] = "Hook from before_render event"
   end
 
   def after_render(event)
@@ -59,8 +61,8 @@ RSpec.describe ElxApp::Generator do
       expect(generator.render).to eq "Hello, baz from #{tmpdir}"
     end
 
-    context "using successful events" do
-      let(:renderer) { Renderer.new(config)}
+    context "when using successful events" do
+      let(:renderer) { Renderer.new(config) }
       let(:ev_gen) { described_class.new(template_file: template_file, config: config) }
 
       before do
@@ -68,11 +70,11 @@ RSpec.describe ElxApp::Generator do
       end
 
       it "render the template via :before_render event" do
-        expect(ev_gen.render).to match(/Hello, rendered from inline renderer/)
+        expect(ev_gen.render).to match(/Hook from before_render event/)
       end
 
       it "update the template via :after_render event" do
-        expect(ev_gen.render).to match(/Decorated render: Hello, /)
+        expect(ev_gen.render).to match(/Decorated render: /)
       end
     end
   end
