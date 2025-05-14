@@ -1,10 +1,15 @@
 ## [Unreleased]
 
+## [0.1.20] - 2025-05-14
+
+- add gems `yard` and `simplecov`
 - based on rubocop offenses:
   - refactor `Application.initialize_config`
   - refactor `Cli.pipeline`
   - refactor `Config.from_file`
   - refactor `Display`
+  - refactor `Display::TextFormatter`
+  - refactor `FileSectionUpdater`
 
 ## [0.1.19] - 2025-05-13
 

@@ -4,8 +4,19 @@ require "fileutils"
 require "tmpdir"
 require "spec_helper"
 
-# rubocop:disable Metrics/MethodLength
 def create_demo_config(path, demo)
+  create_main_config(path, demo)
+  create_config_one(path, demo)
+  create_config_two(path, demo)
+  create_config_bad1(path, demo)
+  create_config_bad2(path, demo)
+  create_config_bad3(path, demo)
+  create_config_bad4(path, demo)
+  create_config_nokey(path)
+  create_config_foobar(path)
+end
+
+def create_main_config(path, demo)
   cfg_file = File.join(path, demo["main"])
   File.write(cfg_file, <<~YML)
     ---
@@ -18,7 +29,9 @@ def create_demo_config(path, demo)
     foo:
       bar: baz
   YML
+end
 
+def create_config_one(path, demo)
   cfg_one = File.join(path, demo["one"])
   File.write(cfg_one, <<~YML)
     ---
@@ -27,7 +40,9 @@ def create_demo_config(path, demo)
     path: #{path}
     configfile: #{cfg_one}
   YML
+end
 
+def create_config_two(path, demo)
   cfg_two = File.join(path, demo["two"])
   File.write(cfg_two, <<~YML)
     ---
@@ -36,7 +51,9 @@ def create_demo_config(path, demo)
     path: #{path}
     configfile: #{cfg_two}
   YML
+end
 
+def create_config_bad1(path, demo)
   bad1_cfg = File.join(path, demo["bad1"])
   File.write(bad1_cfg, <<~YML)
     ---
@@ -44,14 +61,9 @@ def create_demo_config(path, demo)
     path: #{path}
     configfile: #{bad1_cfg}
   YML
+end
 
-  nokey_cfg = File.join(path, "nokey.yml")
-  File.write(nokey_cfg, <<~YML)
-    ---
-    path: #{path}
-    configfile: #{nokey_cfg}
-  YML
-
+def create_config_bad2(path, demo)
   bad2_cfg = File.join(path, demo["bad2"])
   File.write(bad2_cfg, <<~YML)
     ---
@@ -59,21 +71,36 @@ def create_demo_config(path, demo)
     path: #{path}
     configfile: #{bad2_cfg}
   YML
+end
 
+def create_config_bad3(path, demo)
   bad3_cfg = File.join(path, demo["bad3"])
   File.write(bad3_cfg, <<~YML)
     ---
     key: value
     other: [invalid: yaml: here]
   YML
+end
 
+def create_config_bad4(path, demo)
   bad4_cfg = File.join(path, demo["bad4"])
   File.write(bad4_cfg, <<~YML)
     ---
     - item one
     - item two
   YML
+end
 
+def create_config_nokey(path)
+  nokey_cfg = File.join(path, "nokey.yml")
+  File.write(nokey_cfg, <<~YML)
+    ---
+    path: #{path}
+    configfile: #{nokey_cfg}
+  YML
+end
+
+def create_config_foobar(path)
   foobar_cfg = File.join(path, "foo")
   File.write(foobar_cfg, <<~YML)
     ---
@@ -81,7 +108,6 @@ def create_demo_config(path, demo)
       bar: baz
   YML
 end
-# rubocop:enable Metrics/MethodLength
 
 RSpec.describe ElxApp::Config do
   let(:demo) do

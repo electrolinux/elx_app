@@ -3,8 +3,14 @@
 require "bundler/setup"
 require "dotenv"
 require "elx_app"
+require 'simplecov'
 
 Dotenv.load("spec/support/.env.test")
+
+SimpleCov.start do
+  add_filter '/spec/' # Ignore les fichiers de test
+  minimum_coverage 90 # Cible 90 % de couverture
+end
 
 RSpec.configure do |config|
   # Enable flags like --only-failures and --next-failure

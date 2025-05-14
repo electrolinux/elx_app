@@ -12,3 +12,5 @@ gem "rspec", "~> 3.13.0"
 gem "rubocop", "~> 1.75.2"
 gem "rubocop-rake", "~> 0.7.1"
 gem "rubocop-rspec", "~> 3.5.0"
+gem "simplecov", "~> 0.22", require: false
+gem "yard", "~> 0.9.36"
