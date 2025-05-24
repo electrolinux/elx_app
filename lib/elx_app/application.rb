@@ -7,6 +7,7 @@ require "wisper"
 require "elx_app/config"
 require "elx_app/options"
 require "elx_app/path_utils"
+require "elx_app/prompt"
 
 module ElxApp
   #
@@ -42,6 +43,13 @@ module ElxApp
       @logger  = logger
       @config  = config || Config.new
       @args    = []
+    end
+
+    # Returns a Prompt instance for interactive user input
+    #
+    # @return [ElxApp::Prompt]
+    def prompt
+      @prompt ||= Prompt.new(logger: logger)
     end
 
     # Parses command-line arguments and broadcasts parsed event
