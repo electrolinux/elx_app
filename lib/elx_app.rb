@@ -102,6 +102,7 @@ module ElxApp
   autoload :FileSectionUpdater, "elx_app/file_section_updater"
   autoload :Generator, "elx_app/generator"
   autoload :Log, "elx_app/log"
+  autoload :Prompt, "elx_app/prompt"
   autoload :Options, "elx_app/options"
   autoload :PathUtils, "elx_app/path_utils"
   autoload :RootUtils, "elx_app/root_utils"

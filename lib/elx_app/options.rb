@@ -5,7 +5,6 @@ require "optparse"
 require "rainbow"
 
 require "elx_app"
-require "elx_app/path_utils"
 
 module ElxApp
   ##
@@ -20,7 +19,7 @@ module ElxApp
 
     def initialize(app: nil, version: nil, usage: nil, banner: nil)
       @app            = app || File.basename($PROGRAM_NAME, File.extname($PROGRAM_NAME))
-      @version        = version || "0.1.0"
+      @version        = version || ElxApp::VERSION
       @usage          = usage || default_usage
       @banner         = banner || default_banner
       @output_level   = "info"
