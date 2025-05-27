@@ -1,0 +1,136 @@
+# frozen_string_literal: true
+
+require "rainbow"
+
+require_relative "elx_app/version"
+
+##
+# Our main namespace
+#
+module ElxApp
+  #
+  # Default ElxApp::Error
+  #
+  class Error < StandardError; end
+
+  # Raised when a configuration file is not found or unreadable
+  class ConfigFileNotFoundError < Error; end
+
+  # Raised when a loader file specified in the configuration is not found or unreadable
+  class LoaderFileNotFoundError < Error; end
+
+  # Raised when a loader file does not contain the expected key
+  class LoaderKeyNotFoundError < Error; end
+
+  # Raised when a key is invalid for accessing or setting in the configuration
+  class InvalidKeyError < Error; end
+
+  # Raised when the application needs to exit with a specific status code.
+  # rubocop:disable Lint/MissingSuper
+  class ExitError < Error
+    # @param status_code [Integer] The exit status code (default: 1)
+    # @param message [String, nil] Exit status message
+    def initialize(status_code = 1, message = nil)
+      Rainbow(message).red.bright if status_code && message
+      exit status_code
+    end
+  end
+  # rubocop:enable Lint/MissingSuper
+
+  # Base class for path-related errors
+  class PathError < Error
+    attr_reader :path
+
+    # @param path [String] The problematic path
+    # @param msg [String, nil] Custom error message (optional)
+    def initialize(path, msg = nil)
+      @path = path
+      super(msg || default_message)
+    end
+
+    # @return [String] Default error message for the path
+    def default_message
+      "Problem with path '#{path}'"
+    end
+  end
+
+  # Raised when no files are found at the specified path
+  class FileNotFoundError < PathError
+    # @return [String] Default error message for file not found
+    def default_message
+      "No files found for '#{path}'"
+    end
+  end
+
+  # Raised when given file can't be written
+  class FileNotWritableError < PathError
+    # @return [String] Default error message for file not found
+    def default_message
+      "File '#{path}' is not writable"
+    end
+  end
+
+  # Raised when the specified path does not exist
+  class PathDoesNotExistError < PathError
+    # @return [String] Default error message for non-existent path
+    def default_message
+      "Path '#{path}' does not exist"
+    end
+  end
+
+  # Raised when the specified path is not readable
+  class PathNotReadableError < PathError
+    # @return [String] Default error message for unreadable path
+    def default_message
+      "Path '#{path}' is not readable"
+    end
+  end
+
+  # Raised when the specified path is not writable
+  class PathNotWritableError < PathError
+    # @return [String] Default error message for unwritable path
+    def default_message
+      "Path '#{path}' is not writable"
+    end
+  end
+
+  # Raised when a CLI command fails
+  class CliError < Error
+    attr_reader :output
+
+    # @param message [String, nil] Error message (optional)
+    # @param output [String, nil] Command output (optional)
+    def initialize(message = nil, output = nil)
+      super(message)
+      @output = output
+    end
+  end
+
+  # Signals the application to exit with a specific status code.
+  # @param status_code [Integer] The exit status code (default: 1)
+  # @param message [String, nil] Optional exit message
+  # @return [void]
+  # @raise [ExitError] Unless in test or console mode
+  def self.app_quit(status_code: 1, message: nil)
+    return if skip_exit
+
+    raise ExitError, status_code, message
+  end
+
+  # Checks if the application should skip exiting (e.g., in tests or console).
+  # @return [Boolean] True if exit should be skipped, false otherwise
+  def self.skip_exit
+    ENV["APP_ENV"] == "test" || File.basename($PROGRAM_NAME) == "console"
+  end
+
+  autoload :Application, "elx_app/application"
+  autoload :Config, "elx_app/config"
+  autoload :Display, "elx_app/display"
+  autoload :FileSectionUpdater, "elx_app/file_section_updater"
+  autoload :Generator, "elx_app/generator"
+  autoload :Log, "elx_app/log"
+  autoload :Prompt, "elx_app/prompt"
+  autoload :Options, "elx_app/options"
+  autoload :PathUtils, "elx_app/path_utils"
+  autoload :RootUtils, "elx_app/root_utils"
+end

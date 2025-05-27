@@ -1,0 +1,85 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require "rainbow"
+require "stringio"
+require "elx_app"
+
+module ElxApp
+  # Simple app to create a markdown representation of this gem
+  class ShareGemApp < Application
+    attr_reader :dest, :what
+
+    def run
+      return write(share_lib, "lib") if args[0] == "lib"
+      return write(share_spec, "spec") if args[0] == "spec"
+      return write(share_exe, "exe") if args[0] == "exe"
+
+      write(share_gem, "gem")
+    end
+
+    def share_lib
+      files_to_markdown(Dir.glob(["lib/*.rb", "lib/**/*.rb"]))
+    end
+
+    def share_spec
+      files_to_markdown(Dir.glob(["spec/**/*.rb"]))
+    end
+
+    def share_exe
+      files_to_markdown(Dir.glob(["exe/**/*"]))
+    end
+
+    def share_gem
+      data = StringIO.new
+      data << files_to_markdown(%w[elx_app.gemspec Gemfile Rakefile])
+      data << share_exe
+      data << share_lib
+      data << share_spec
+      data.string
+    end
+
+    private
+
+    def files_to_markdown(files)
+      buffer = StringIO.new
+      files.each do |file|
+        buffer << file_entry(file, "ruby")
+      end
+      buffer.string
+    end
+
+    def file_entry(file, lang = "ruby")
+      markdown = "`#{file}`:\n```#{lang}\n"
+      markdown << File.read(file)
+      markdown << "```\n---\n"
+    end
+
+    def gemname
+      File.basename(`pwd`.chomp)
+    end
+
+    def write(data, what)
+      filename = "#{gemname}-#{what}.md"
+      File.write(filename, data)
+      puts Rainbow("File #{filename} just created.").green
+    end
+  end
+
+  # Simple Options class for our simple app :)
+  class AppOptions < Options
+    def help_footer
+      text = "Argument can be 'spec', 'lib', 'exe' or 'gem'. Will use 'gem' if no argument given."
+      puts Rainbow(text).orange
+    end
+  end
+end
+
+def main
+  app = File.basename(__FILE__)
+  usage = "Create mardown representation of gem\nUsage: #{app} [options] <arg>"
+  options = ElxApp::AppOptions.new(usage: usage)
+  ElxApp::ShareGemApp.new(options: options)
+end
+
+main if $PROGRAM_NAME == __FILE__

@@ -1,0 +1,186 @@
+# frozen_string_literal: true
+
+require "yaml"
+
+require "elx_app"
+require "elx_app/config_builder"
+
+module ElxApp
+  ##
+  # Module to load configuration parts from other files
+  #
+  module ConfigLoader
+    FILE_LOADER_PREFIX  = "file:"
+    FILE_BUILDER_PREFIX = "builder:"
+
+    # Ensures required attributes are initialized when included
+    def self.included(base)
+      base.class_eval do
+        # @raise [Error] If required attributes are missing
+        def initialize(*)
+          super
+          raise Error, "Missing @loaders initialization!" unless defined?(@loaders)
+          raise Error, "Missing @builders initialization!" unless defined?(@builders)
+          raise Error, "Missing @settings initialization!" unless defined?(@settings)
+        end
+      end
+    end
+
+    # Checks if a value is a file loader reference
+    # @param value [String] The value to check
+    # @return [Boolean] True if the value starts with FILE_LOADER_PREFIX
+    def file_loader?(value)
+      value.is_a?(String) && value.start_with?(FILE_LOADER_PREFIX)
+    end
+
+    # Checks if a value is a file builder reference
+    # @param value [String] The value to check
+    # @return [Boolean] True if the value starts with FILE_BUILDER_PREFIX
+    def file_builder?(value)
+      value.is_a?(String) && value.start_with?(FILE_BUILDER_PREFIX)
+    end
+
+    # Checks if a value is either a file loader or builder reference
+    # @param value [String] The value to check
+    # @return [Boolean] True if the value is a loader or builder reference
+    def loader_or_builder?(value)
+      file_loader?(value) || file_builder?(value)
+    end
+
+    # Resolves loaders and builders in a configuration hash
+    # @param hash [Hash] The configuration hash to process
+    # @param prefix [String] The key prefix for nested keys (default: "")
+    # @return [void]
+    def resolve_loaders(hash, prefix = "")
+      hash.each do |key, value|
+        full_key = prefix.empty? ? key.to_s : "#{prefix}.#{key}"
+        if loader_or_builder?(value)
+          if file_builder?(value)
+            add_loader_from_builder(key, value, prefix)
+          else
+            path = value.sub(FILE_LOADER_PREFIX, "")
+            full_path = File.join(settings["path"] || Dir.pwd, path)
+            add_loader(key, full_path, prefix)
+          end
+        elsif value.is_a?(Hash)
+          resolve_loaders(value, full_key)
+        end
+      end
+    end
+
+    # Adds a loader for a configuration key
+    # @param key [String] The configuration key
+    # @param full_path [String] The full path to the loader file
+    # @param prefix [String] The key prefix (default: "")
+    # @raise [LoaderFileNotFoundError] If the loader file is not found or unreadable
+    # @raise [LoaderKeyNotFoundError] If the loader file does not contain the expected key
+    def add_loader(key, full_path, prefix = "")
+      unless File.exist?(full_path) && File.readable?(full_path)
+        raise LoaderFileNotFoundError, "Loader file '#{full_path}' not found or unreadable"
+      end
+
+      full_key = prefix.empty? ? key.to_s : "#{prefix}.#{key}"
+      loader = @loaders.key?(full_path) ? @loaders[full_path] : Config.from_file(full_path)
+      # ensure loader has specified key
+      raise LoaderKeyNotFoundError, "Loader file '#{full_path}' miss a '#{key}' key" unless loader.key?(key)
+
+      # replace @settings[full_key]
+      set(full_key, loader.get(key))
+
+      @loaders[full_key] = loader unless @loaders.key?(full_key)
+    end
+
+    # Adds a loader from a builder specification
+    # @param key [String] The configuration key
+    # @param value [String] The builder specification (e.g., "builder:sites.yml:sites/*.yml")
+    # @param prefix [String] The key prefix (default: "")
+    # @return [void]
+    def add_loader_from_builder(key, value, prefix = "")
+      specs = value.sub(FILE_BUILDER_PREFIX, "")
+      file, glob = specs.split(":")
+      glob ||= "**/*.yml"
+      full_key = prefix.empty? ? key.to_s : "#{prefix}.#{key}"
+      full_path = File.join(settings["path"] || Dir.pwd, file)
+      ConfigBuilder.new(name: full_key, filename: full_path, glob: glob)
+      add_loader(key, full_path, prefix)
+      return if @builders.key?(full_key)
+
+      @builders[full_key] = {
+        loader: loaders[full_key],
+        builder: { file: file, glob: glob }
+      }
+    end
+
+    # Writes loaders back to their respective files
+    # @param new_settings [Hash] The settings to write
+    # @return [void]
+    def write_loaders(new_settings)
+      loaders_written = {}
+      @loaders.each do |full_key, loader|
+        if @builders.key?(full_key)
+          overwrite_builder_key_value(full_key, loader, new_settings)
+          next
+        end
+        file_path = loader.get("path")
+        unless loaders_written.key?(file_path)
+          write_loader_from_key(loader, full_key)
+          loaders_written[file_path] = loader
+        end
+        overwrite_loader_key_value(full_key, loader, new_settings)
+      end
+    end
+
+    # Overwrites a loader key value in the settings
+    # @param full_key [String] The full configuration key
+    # @param loader [String] The loader configuration
+    # @param new_settings [Hash] The settings to update
+    # @return [void]
+    def overwrite_loader_key_value(full_key, loader, new_settings)
+      cfg_file    = loader.get("configfile")
+      value_file  = cfg_file.gsub("#{get("path")}/", "file:")
+      update_loader_key(full_key, value_file, new_settings)
+    end
+
+    # Overwrites a builder key value in the settings
+    # @param full_key [String] The full configuration key
+    # @param loader [String] The builder configuration
+    # @param new_settings [Hash] The settings to update
+    # @return [void]
+    # @raise [Error] if full_key is not a builder key
+    def overwrite_builder_key_value(full_key, _loader, new_settings)
+      raise Error, "Not a builder key: #{full_key}" unless @builders.key?(full_key)
+
+      builder = @builders[full_key]
+      params  = builder[:builder]
+      file    = params[:file]
+      glob    = params[:glob]
+      value   = "builder:#{file}:#{glob}"
+
+      new_settings[full_key] = value
+    end
+
+    # Updates a loader key in the settings
+    # @param full_key [String] The full configuration key
+    # @param value [String] The value to set
+    # @param new_settings [Hash] The settings to update
+    # @return [void]
+    def update_loader_key(full_key, value, new_settings)
+      keys = full_key.to_s.split(".")
+      last = keys.pop
+      hash = keys.reduce(new_settings) { |h, k| h[k] ||= {} }
+      hash[last] = value
+    end
+
+    # Writes a loader from a key back to its file
+    # @param loader [Config] The loader configuration
+    # @param key [String] The configuration key
+    # @return [void]
+    # @raise [Error] if key is a builder key
+    def write_loader_from_key(loader, key)
+      raise Error, "Not allowed for builder key: #{key}" if @builders.key?(key)
+
+      loader.set(key.split(".").pop, get(key))
+      loader.write
+    end
+  end
+end
