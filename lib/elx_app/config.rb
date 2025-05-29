@@ -136,6 +136,9 @@ module ElxApp
     end
 
     def set(key, value)
+      builder = find_builder_key(key)
+      raise Error, "Builder key '#{builder}' can't be modified" if builder
+
       keys = key.to_s.split(".")
       navigate_and_set(keys, settings, value)
     end
@@ -188,6 +191,15 @@ module ElxApp
       return false unless settings.key?("configfile")
 
       File.writable?(settings["configfile"])
+    end
+
+    def find_builder_key(key)
+      found = false
+      @builders.keys.each do |bkey|
+        found = bkey if key.start_with?(bkey)
+        break if found
+      end
+      found
     end
   end
 end

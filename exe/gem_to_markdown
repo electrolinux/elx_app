@@ -8,8 +8,6 @@ require "elx_app"
 module ElxApp
   # Simple app to create a markdown representation of this gem
   class ShareGemApp < Application
-    attr_reader :dest, :what
-
     def run
       return write(share_lib, "lib") if args[0] == "lib"
       return write(share_spec, "spec") if args[0] == "spec"
@@ -60,7 +58,7 @@ module ElxApp
     end
 
     def write(data, what)
-      filename = "#{gemname}-#{what}.md"
+      filename = "#{gemname}-#{VERSION}.#{what}.md"
       File.write(filename, data)
       puts Rainbow("File #{filename} just created.").green
     end

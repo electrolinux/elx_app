@@ -115,6 +115,11 @@ module ElxApp
           expect(logger).to have_received(:debug).with(/Pipeline failed: No such file or directory - greep/)
         end
       end
+
+      it "handles Errno::ENOENT error" do
+        expect(logger).to receive(:public_send).with("debug", /Pipeline failed/)
+        expect(cli.pipeline("ls | nonexistent_cmd", log_level: "debug", raise_on_error: false)).to eq("")
+      end
     end
 
     describe "#split_commands" do

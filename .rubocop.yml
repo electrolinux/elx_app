@@ -11,11 +11,6 @@ AllCops:
     - "__*/**/*"
     - "bin/__*"
 
-Metrics/AbcSize:
-  # Max: 32
-  Exclude:
-    - "examples/**/*"
-
 Style/StringLiterals:
   Enabled: true
   EnforcedStyle: double_quotes

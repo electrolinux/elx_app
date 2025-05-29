@@ -8,6 +8,19 @@ require "elx_app/application"
 require "elx_app/options"
 require "stringio"
 
+# Fake App for testing some parse path
+class ParsedApp < ElxApp::Application
+  def parsed(*args)
+    raise ElxApp::Error, "Error in parsed"
+  end
+end
+
+class StartedApp < ElxApp::Application
+  def run
+    puts "StartedApp run"
+  end
+end
+
 # Tests for ElxApp::Application
 #
 RSpec.describe ElxApp::Application do
@@ -113,23 +126,13 @@ RSpec.describe ElxApp::Application do
       expect(custom_app.instance_variable_get(:@custom_called)).to eq []
       expect(custom_app.instance_variable_get(:@block_called)).to eq []
     end
+
+    it "catch StandardError and call exit_parser" do
+      ppApp = ParsedApp.new
+      ppApp.subscribe(ppApp)
+      expect { ppApp.parse([]) }.to output(/Error in parsed/).to_stdout
+    end
   end
-
-  # context "When outside of console or test" do
-  #   before do
-  #     ENV["APP_ENV"] = "notest"
-  #   end
-  #   after do
-  #     ENV["APP_ENV"] = "test"
-  #   end
-
-  #   it "handles StandardError and logs it" do
-  #     allow_any_instance_of(OptionParser).to receive(:parse!).and_raise(StandardError, "Unexpected error")
-  #     expect(app.logger).to receive(:warn).with(/Application quit during `parse`: Unexpected error/)
-  #     app.parse([])
-  #     # expect { app.parse([]) }.to raise_error(ElxApp::ExitError)
-  #   end
-  # end
 
   describe "#validate" do
     it "configures logger if log is enabled" do
@@ -169,4 +172,41 @@ RSpec.describe ElxApp::Application do
         .to raise_error(ElxApp::Error, /root/)
     end
   end
+
+  describe ".ensure_app" do
+    context "when an ElxApp::Error is raised" do
+      it "prints error message and quits" do
+        # expect(Rainbow).to receive(:call).with("Error: Test error").and_call_original
+        expect(ElxApp).to receive(:app_quit)
+        allow_any_instance_of(described_class).to receive(:initialize).and_raise(ElxApp::Error, "Test error")
+
+        described_class.ensure_app(described_class)
+      end
+    end
+  end
+
+  describe "#prompt" do
+    it "return a ElxApp::Prompt instance" do
+      expect(app.prompt).to be_a(ElxApp::Prompt)
+    end
+  end
+
+  # describe "#app_quit" do
+  #   it "call ElxApp.quit" do
+  #     expect{ app.app_quit(0, "Bye") }.to output(/Bye/)to_stdout
+  #   end
+  # end
+
+  describe "#start" do
+    it "call parse, validate and run" do
+      started = StartedApp.new
+      expect { started.start }.to output(/StartedApp run/).to_stdout
+    end
+  end
+
+  # describe "#cached_config" do
+  #   it "return existing config" do
+  #     expect(app.cached_config).to eq(app.config)
+  #   end
+  # end
 end

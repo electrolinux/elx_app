@@ -57,7 +57,12 @@ module ElxApp
     def create_static_file
       File.write(static_file, <<~YML)
         ---
-        static: simple static string
+        static:
+          stringKey: Simple static string
+          arrayKey:
+            - One
+            - Two
+            - Three
         configfile: #{static_file}
         path: #{tmpdir}
       YML
@@ -95,7 +100,8 @@ module ElxApp
         config = Config.from_file(config_loader_file)
 
         # Verify file: loader
-        expect(config.get("static")).to eq("simple static string")
+        expect(config.get("static.stringKey")).to eq("Simple static string")
+        expect(config.get("static.arrayKey")).to be_an(Array)
 
         # Verify builder: loader
         dynamic = config.get("dynamic")
@@ -125,9 +131,17 @@ module ElxApp
       it "raises an error when setting values in array elements" do
         config = Config.from_file(config_loader_file)
 
-        expect { config.set("dynamic.0.status", "active") }
+        expect { config.set("static.arrayKey.0.demo", "newValue") }
           .to raise_error(ElxApp::InvalidKeyError, /Cannot set value in array at index '0'/)
-        expect(config.get("dynamic.0.name")).to eq("item1")
+        expect(config.get("static.arrayKey.0")).to eq("One")
+      end
+
+      it "raises an error when setting an array element" do
+        config = Config.from_file(config_loader_file)
+
+        expect { config.set("static.arrayKey.1", "newValue") }
+          .to raise_error(ElxApp::InvalidKeyError, /Cannot set '1' in Array at path/)
+        expect(config.get("static.arrayKey.1")).to eq("Two")
       end
 
       it "generates a valid dynamic_content.yml with ConfigBuilder" do
@@ -200,22 +214,24 @@ module ElxApp
       end
     end
 
-    # describe "#write_loaders" do
-    #   it "writes loader file with updated value" do
-    #     config.set("test.key", "new_value")
-    #     loader_config = ElxApp::Config.from_file(loader_file)
-    #     config.send(:add_loader, "key", loader_file, "test")
-    #     config.send(:write_loaders, config.settings.dup)
-    #     expect(YAML.load_file(loader_file)["key"]).to eq("new_value")
-    #   end
+    describe "#write_loaders" do
+      it "writes loader file with updated value" do
+        cfg = Config.from_file(config_loader_file)
+        new_string = cfg.get("static.stringKey").upcase
+        cfg.set("static.stringKey", new_string)
+        cfg.write
+        expect(YAML.load_file(static_file)["static"]["stringKey"]).to eq(new_string)
+      end
 
-    #   it "handles builders without writing to builder file" do
-    #     config.set("test_builder.test", "builder_value")
-    #     config.send(:add_loader_from_builder, "test", "builder:dynamic_content.yml:items/*.yml", "test_builder")
-    #     config.send(:write_loaders, config.settings.dup)
-    #     expect(YAML.load_file(dynamic_file)["test"]).to be_nil
-    #   end
-    # end
+    end
+
+    describe "Config.set with builders" do
+      it "raise Error when trying to set a builder key" do
+        err_msg = "Builder key 'dynamic' can't be modified"
+        cfg = Config.from_file(config_loader_file)
+        expect { cfg.set("dynamic.test", "testing") }.to raise_error(ElxApp::Error, /#{err_msg}/)
+      end
+    end
 
     describe "#overwrite_loader_key_value" do
       it "updates settings with file: prefix" do

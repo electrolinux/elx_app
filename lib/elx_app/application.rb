@@ -67,8 +67,6 @@ module ElxApp
       options
     rescue OptionParser::InvalidOption => e
       exit_parser(opt_parser, message: e.message, status_code: 1)
-    rescue ElxApp::Error
-      raise
     rescue StandardError => e
       exit_parser(opt_parser, message: e.message)
       options
@@ -102,8 +100,8 @@ module ElxApp
     # Quits the application with a status code
     # @param status_code [Integer] Exit status code
     # @raise [ExitError] Always raises to exit
-    def self.app_quit(status_code: 0)
-      ElxApp.app_quit(status_code: status_code)
+    def self.app_quit(status_code: 0, message: nil)
+      ElxApp.app_quit(status_code: status_code, message: message)
     end
 
     private

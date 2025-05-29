@@ -165,5 +165,52 @@ module ElxApp
         expect { disp.list(items) }.to output("- One\n- Two\n- Three\n").to_stdout
       end
     end
+
+    describe "#table" do
+      it "display a table from items in text format" do
+        items = [
+          %w[Jane 25],
+          %w[John 32]
+        ]
+        expected = "name | age\n-----|----\nJane | 25\nJohn | 32\n"
+        disp = described_class.new
+        expect { disp.table(items, headers: %w[name age]) }.to output(expected).to_stdout
+      end
+
+      it "display a table from items in markdown format" do
+        items = [
+          %w[Jane 25],
+          %w[John 32]
+        ]
+        expected = "name | age\n--- | ---\nJane | 25\nJohn | 32\n"
+        disp = described_class.new
+        expect { disp.table(items, headers: %w[name age], format: :markdown) }.to output(expected).to_stdout
+      end
+    end
+
+    describe "#note" do
+      context "when using VERBOSE output_mode" do
+        it "display a text note" do
+          message = "This is important!"
+          disp = described_class.new(level: "VERBOSE")
+          expect { disp.note(message) }.to output(/#{message}/).to_stdout
+        end
+
+        it "display a text note in markdown format" do
+          message = "This is important!"
+          disp = described_class.new(level: "VERBOSE")
+          expect { disp.note(message, format: :markdown) }.to output("> **Note**: #{message}\n").to_stdout
+        end
+      end
+
+      context "when not in VERBOSE output_node" do
+        it "display nothing" do
+          message = "Won't be displayed"
+          disp = described_class.new
+          expect(disp.note(message)).to be_nil
+        end
+      end
+    end
+
   end
 end

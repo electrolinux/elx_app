@@ -11,6 +11,18 @@ RSpec.describe ElxApp::Display::MarkdownFormatter do
     end
   end
 
+  describe "#markdown_format_title2" do
+    it "formats a level-2 Markdown title" do
+      expect(display.markdown_format_title2("SubTitle")).to eq("## SubTitle")
+    end
+  end
+
+  describe "#markdown_format_title3" do
+    it "formats a level-3 Markdown title" do
+      expect(display.markdown_format_title3("SubSubTitle")).to eq("### SubSubTitle")
+    end
+  end
+
   describe "#markdown_format_list" do
     it "formats a Markdown list" do
       expect(display.markdown_format_list(%w[A B])).to eq("- A\n- B")

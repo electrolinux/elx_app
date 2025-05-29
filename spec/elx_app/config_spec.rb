@@ -190,6 +190,15 @@ RSpec.describe ElxApp::Config do
     it "test nested keys absence" do
       expect(config.key?("foo.box")).to be false
     end
+
+    context "when accessing a nested key in a non-container value" do
+      let(:settings) { { "foo" => "bar" } }
+      let(:config) { described_class.new(settings) }
+
+      it "returns false for a key in a non-container type" do
+        expect(config.key?("foo.bar")).to be false
+      end
+    end
   end
 
   describe "using `file:` loader" do
@@ -234,6 +243,27 @@ RSpec.describe ElxApp::Config do
       config = described_class.new({ "foo" => "bar", "configfile" => "/root/test.yml" })
       expect { config.write }.to raise_error(ElxApp::Error, /Config is missing a valid \(writable\) 'configfile' entry/)
     end
+
+    context "when configfile is not writable" do
+      let(:settings) { { "configfile" => "/unwritable/file.yml" } }
+      let(:config) { described_class.new(settings) }
+
+      it "raises an error for unwritable config file" do
+        allow(File).to receive(:writable?).and_return(true)
+        allow(File).to receive(:writable?).with("/unwritable/file.yml").and_return(false)
+        expect { config.write }
+          .to raise_error(ElxApp::Error, "Config is missing a valid (writable) 'configfile' entry.")
+      end
+
+      it "raises an error when writing fails with Errno::EACCES" do
+        allow(File).to receive(:writable?).and_return(true)
+        allow(File).to receive(:writable?).with("/unwritable/file.yml").and_return(true)
+        allow(File).to receive(:write).with("/unwritable/file.yml", any_args).and_raise(Errno::EACCES.new("Permission denied"))
+
+        expect { config.write }
+          .to raise_error(RuntimeError, "Cannot write to config file '/unwritable/file.yml': Permission denied - Permission denied")
+      end
+    end
   end
 
   describe "#writable_configfile?" do
@@ -248,6 +278,47 @@ RSpec.describe ElxApp::Config do
       File.chmod(0o400, config_file)
       config = described_class.new({ "configfile" => config_file })
       expect(config.send(:writable_configfile?)).to be false
+    end
+  end
+
+  describe "#write" do
+    context "when configfile is not writable" do
+      let(:settings) { { "configfile" => "/unwritable/file.yml" } }
+      let(:config) { described_class.new(settings) }
+
+      it "raises an error for unwritable config file" do
+        # Mock par défaut pour File.writable? pour éviter les erreurs inattendues
+        allow(File).to receive(:writable?).and_return(true)
+        # Mock spécifique pour notre fichier
+        allow(File).to receive(:writable?).with("/unwritable/file.yml").and_return(false)
+
+        expect { config.write }
+          .to raise_error(ElxApp::Error, "Config is missing a valid (writable) 'configfile' entry.")
+      end
+
+      it "raises an error when writing fails with Errno::EACCES" do
+        # Mock par défaut pour File.writable?
+        allow(File).to receive(:writable?).and_return(true)
+        # Mock spécifique pour notre fichier
+        allow(File).to receive(:writable?).with("/unwritable/file.yml").and_return(true)
+        # Mock pour File.write levant une erreur
+        allow(File).to receive(:write).with("/unwritable/file.yml", any_args).and_raise(Errno::EACCES, "Permission denied")
+
+        expect { config.write }
+          .to raise_error(/Cannot write to config file '\/unwritable\/file.yml': Permission denied/)
+      end
+    end
+  end
+
+  describe ".load_yaml_file" do
+    context "when YAML file does not return a Hash" do
+      let(:filename) { "invalid.yml" }
+
+      it "raises an error for non-Hash YAML content" do
+        allow(YAML).to receive(:load_file).with(filename).and_return(["not a hash"])
+        expect { described_class.load_yaml_file(filename) }
+          .to raise_error("Invalid YAML: must be a Hash")
+      end
     end
   end
 end
