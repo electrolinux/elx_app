@@ -164,7 +164,6 @@ module ElxApp
         config = Config.from_file(missing_file)
 
         expect(config).to be_a(ElxApp::Config)
-        expect(config.get("filename")).to eq(File.dirname(missing_file))
         expect(config.get("configfile")).to eq(missing_file)
       end
 
@@ -246,7 +245,8 @@ module ElxApp
       it "updates settings with builder: prefix and glob" do
         new_settings = { "test" => {} }
         loader_config = ElxApp::Config.from_file(loader_file)
-        config.instance_variable_set(:@builders, { "test.key" => { loader: nil, builder: { file: "loader.yml", glob: "*.yml" } } })
+        config.instance_variable_set(:@builders,
+                                     { "test.key" => { loader: nil, builder: { file: "loader.yml", glob: "*.yml" } } })
         config.send(:overwrite_builder_key_value, "test.key", loader_config, new_settings)
         expect(new_settings["test.key"]).to eq("builder:loader.yml:*.yml")
       end
@@ -276,7 +276,8 @@ module ElxApp
       end
 
       it "raises Error for builder key" do
-        config.instance_variable_set(:@builders, { "test.key" => { loader: nil, builder: { file: "loader.yml", glob: "*.yml" } } })
+        config.instance_variable_set(:@builders,
+                                     { "test.key" => { loader: nil, builder: { file: "loader.yml", glob: "*.yml" } } })
         loader_config = ElxApp::Config.from_file(loader_file)
         expect { config.send(:write_loader_from_key, loader_config, "test.key") }
           .to raise_error(ElxApp::Error, /Not allowed for builder key/)

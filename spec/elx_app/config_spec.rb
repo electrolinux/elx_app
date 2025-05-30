@@ -258,10 +258,12 @@ RSpec.describe ElxApp::Config do
       it "raises an error when writing fails with Errno::EACCES" do
         allow(File).to receive(:writable?).and_return(true)
         allow(File).to receive(:writable?).with("/unwritable/file.yml").and_return(true)
-        allow(File).to receive(:write).with("/unwritable/file.yml", any_args).and_raise(Errno::EACCES.new("Permission denied"))
+        allow(File).to receive(:write).with("/unwritable/file.yml",
+                                            any_args).and_raise(Errno::EACCES.new("Permission denied"))
 
         expect { config.write }
-          .to raise_error(RuntimeError, "Cannot write to config file '/unwritable/file.yml': Permission denied - Permission denied")
+          .to raise_error(RuntimeError,
+                          "Cannot write to config file '/unwritable/file.yml': Permission denied - Permission denied")
       end
     end
   end
@@ -302,7 +304,8 @@ RSpec.describe ElxApp::Config do
         # Mock spécifique pour notre fichier
         allow(File).to receive(:writable?).with("/unwritable/file.yml").and_return(true)
         # Mock pour File.write levant une erreur
-        allow(File).to receive(:write).with("/unwritable/file.yml", any_args).and_raise(Errno::EACCES, "Permission denied")
+        allow(File).to receive(:write).with("/unwritable/file.yml", any_args).and_raise(Errno::EACCES,
+                                                                                        "Permission denied")
 
         expect { config.write }
           .to raise_error(/Cannot write to config file '\/unwritable\/file.yml': Permission denied/)

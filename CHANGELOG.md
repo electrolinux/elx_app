@@ -1,5 +1,20 @@
 ## [Unreleased]
 
+## [0.2.2] - 2025-05-30
+
+- add "deep_merge" gem
+
+- **Improve `Config`**:
+
+- rename `KeyNavigation` to `ConfigKeyNavigation`
+- move it from `lib/exl_app/config.rb` to `lib/elx_app/config_key_navigation.rb`
+- rename 'default_settings:' to 'defaults:' in `Config.initialize`
+- add `app:` and `defaults:` to `self.from_file`
+- add `app:` and `defaults:` to `self.new_from_file`
+- add `app:` and `defaults:` to `self.build_from_yaml`
+- remove `self.enrich_data` method
+- only ensure `@setting` contains a `configfile` entry (dont enforce `path`)
+
 ## [0.2.1] - 2025-05-29
 
 - improving code coverage (to 98%)
