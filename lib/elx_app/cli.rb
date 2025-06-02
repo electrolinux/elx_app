@@ -103,20 +103,22 @@ module ElxApp
       pipeline_str = cmds.map { |c| c.join(" ") }.join(" | ")
       with_logging("Cli::pipeline [#{pipeline_str}]", level: log_level) do
         stdout, statuses = Open3.pipeline_r(*cmds.map { |c| [env, *c] }, **opts)
-        process_pipeline_result(stdout, statuses, raise_on_error, log_level)
+        process_pipeline_result(stdout, statuses, raise_on_error, log_level, cmds)
       end
     end
 
-    def process_pipeline_result(stdout, statuses, raise_on_error, log_level)
+    def process_pipeline_result(stdout, statuses, raise_on_error, log_level, cmds)
       @output = stdout.read
       @status = statuses.last&.value
       return @output.force_encoding("UTF-8") if statuses.all? { |s| s.value.success? }
 
-      handle_pipeline_failure(statuses, raise_on_error, log_level)
+      handle_pipeline_failure(statuses, raise_on_error, log_level, cmds)
     end
 
-    def handle_pipeline_failure(statuses, raise_on_error, log_level)
-      @error = statuses.map { |s| s.value.to_s }.join("; ")
+    def handle_pipeline_failure(statuses, raise_on_error, log_level, commands = [])
+      @error = statuses.each_with_index.map do |s, i|
+        "#{commands[i]&.join(" ") || "command #{i + 1}"}: #{s.value}"
+      end.join("; ")
       error_message = "Pipeline failed: #{@error || "unknown error"}"
       raise CliError, error_message, @output if raise_on_error
 

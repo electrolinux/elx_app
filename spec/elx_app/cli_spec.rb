@@ -120,6 +120,18 @@ module ElxApp
         expect(logger).to receive(:public_send).with("debug", /Pipeline failed/)
         expect(cli.pipeline("ls | nonexistent_cmd", log_level: "debug", raise_on_error: false)).to eq("")
       end
+
+      it "raises CliError for Errno::ENOENT when raise_on_error is true" do
+        bad_pipeline = "ls | nonexistent_cmd"
+        expect { cli.pipeline(bad_pipeline) }.to raise_error(CliError, /Pipeline failed: No such file or directory - nonexistent_cmd/)
+        expect(logger).to have_received(:error)
+      end
+
+      it "handles pipeline failure when a command returns non-zero exit code" do
+        pipeline = ["echo 'no match here'", "grep 'nonexistent'"]
+        expect { cli.pipeline(*pipeline) }.to raise_error(CliError, /Pipeline failed:.*exit 1/)
+        expect(logger).to have_received(:error)
+      end
     end
 
     describe "#split_commands" do
@@ -140,7 +152,7 @@ module ElxApp
     describe "#handle_pipeline_failure" do
       it "logs and returns empty string when raise_on_error is false" do
         statuses = [double("status", value: double(success?: false, to_s: "exit 1"))]
-        expect(logger).to receive(:debug).with(/Pipeline failed: exit 1/)
+        expect(logger).to receive(:debug).with(/Pipeline failed: .*exit 1/)
         result = cli.send(:handle_pipeline_failure, statuses, false, :debug)
         expect(result).to eq("")
       end

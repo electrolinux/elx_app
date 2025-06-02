@@ -1,5 +1,10 @@
 ## [Unreleased]
 
+## [0.2.3] - 2025-06-02
+
+- improve code coverage up to 100%
+- more tests, and some minors improvements
+
 ## [0.2.2] - 2025-05-30
 
 - add "deep_merge" gem

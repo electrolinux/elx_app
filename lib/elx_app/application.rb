@@ -100,7 +100,7 @@ module ElxApp
     # Quits the application with a status code
     # @param status_code [Integer] Exit status code
     # @raise [ExitError] Always raises to exit
-    def self.app_quit(status_code: 0, message: nil)
+    def app_quit(status_code: 0, message: nil)
       ElxApp.app_quit(status_code: status_code, message: message)
     end
 

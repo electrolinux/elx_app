@@ -17,7 +17,7 @@ module ElxApp
     end
 
     def share_lib
-      files_to_markdown(Dir.glob(["lib/*.rb", "lib/**/*.rb"]))
+      files_to_markdown(Dir.glob(["lib/**/*.rb"]))
     end
 
     def share_spec
@@ -57,15 +57,27 @@ module ElxApp
       File.basename(`pwd`.chomp)
     end
 
+    def path
+      options.path || Dir.pwd
+    end
+
     def write(data, what)
       filename = "#{gemname}-#{VERSION}.#{what}.md"
-      File.write(filename, data)
-      puts Rainbow("File #{filename} just created.").green
+      File.write(File.join(path, filename), data)
+      puts Rainbow("File #{filename} just created in #{path}.").green
     end
   end
 
   # Simple Options class for our simple app :)
   class AppOptions < Options
+    attr_reader :path
+
+    def define_app_options(parser)
+      parser.on("-p", "--path PATH", "Where to output files (default: [#{Dir.pwd}]") do |path|
+        @path = path
+      end
+    end
+
     def help_footer
       text = "Argument can be 'spec', 'lib', 'exe' or 'gem'. Will use 'gem' if no argument given."
       puts Rainbow(text).orange

@@ -84,6 +84,13 @@ RSpec.describe ElxApp::PathUtils do
         expect(File.writable?(path)).to be true
       end
     end
+
+    it "raise PathNotWritableError when path can't be created" do
+      path = "/root/no_way"
+      expect do
+        instance.ensure_writable_path(path)
+      end.to raise_error(ElxApp::PathNotWritableError)
+    end
   end
 
   describe "#ensure_readable_path" do

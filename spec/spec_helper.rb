@@ -1,13 +1,8 @@
 # frozen_string_literal: true
 
-require "bundler/setup"
-require "dotenv"
-require "elx_app"
 require "simplecov"
 require "simplecov-json"
 require "simplecov-console"
-
-Dotenv.load("spec/.env.test")
 
 SimpleCov.start do
   add_filter "/spec/" # Ignore les fichiers de test
@@ -18,6 +13,12 @@ SimpleCov.start do
     SimpleCov::Formatter::Console
   ])
 end
+
+require "bundler/setup"
+require "dotenv"
+require "elx_app"
+
+Dotenv.load("spec/.env.test")
 
 RSpec.configure do |config|
   # Enable flags like --only-failures and --next-failure

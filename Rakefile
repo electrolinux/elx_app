@@ -19,7 +19,7 @@ end
 
 require "rspec/core/rake_task"
 RSpec::Core::RakeTask.new(:spec) do |task|
-  task.pattern = "spec/elx_app/**/*_spec.rb"
+  task.pattern = ["spec/elx_app_spec.rb", "spec/elx_app/**/*_spec.rb"]
   task.verbose = false
 end
 

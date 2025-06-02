@@ -8,6 +8,18 @@ require "elx_app/application"
 require "elx_app/options"
 require "stringio"
 
+def create_config(path)
+  cfg_file = File.join(path, "demo.yml")
+  File.write(cfg_file, <<~YML)
+    ---
+    path: #{path}
+    configfile: #{cfg_file}
+    foo:
+      bar: baz
+      baz: qux
+  YML
+end
+
 # Fake App for testing some parse path
 class ParsedApp < ElxApp::Application
   def parsed(*args)
@@ -21,12 +33,26 @@ class StartedApp < ElxApp::Application
   end
 end
 
+class SpyConfigApp < ElxApp::Application
+  def run
+    puts "SpyConfigApp run"
+  end
+
+  def show_cached_config
+    cached_config
+  end
+end
+
 # Tests for ElxApp::Application
 #
 RSpec.describe ElxApp::Application do
   let(:tmpdir) { Dir.mktmpdir }
   let(:options) { ElxApp::Options.new(app: "test_app", usage: "Test app", version: "1.0.0") }
   let(:app) { described_class.new(options: options) }
+
+  before do
+    create_config(tmpdir)
+  end
 
   after do
     FileUtils.rm_rf(tmpdir)
@@ -191,11 +217,11 @@ RSpec.describe ElxApp::Application do
     end
   end
 
-  # describe "#app_quit" do
-  #   it "call ElxApp.quit" do
-  #     expect{ app.app_quit(0, "Bye") }.to output(/Bye/)to_stdout
-  #   end
-  # end
+  describe "#app_quit" do
+    it "call ElxApp.app_quit" do
+      expect{ app.app_quit(status_code: 0, message: "Bye") }.to output(/Bye/).to_stderr
+    end
+  end
 
   describe "#start" do
     it "call parse, validate and run" do
@@ -204,9 +230,20 @@ RSpec.describe ElxApp::Application do
     end
   end
 
-  # describe "#cached_config" do
-  #   it "return existing config" do
-  #     expect(app.cached_config).to eq(app.config)
-  #   end
-  # end
+  describe "#cached_config" do
+    it "return existing config" do
+      spyConfig = SpyConfigApp.new
+      spyConfig.start
+      expect(spyConfig.show_cached_config).to eq(spyConfig.config)
+    end
+  end
+
+  describe "#load_end_log_config" do
+    it "load given config file" do
+      filename = File.join(tmpdir, "demo.yml")
+      app = SpyConfigApp.new
+      app.start(["--config-file", filename])
+      expect(app.config.get("configfile")).to eq filename
+    end
+  end
 end

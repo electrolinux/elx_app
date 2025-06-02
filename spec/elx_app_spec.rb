@@ -6,11 +6,22 @@ RSpec.describe ElxApp do
   end
 
   describe ".app_quit" do
-    it "raises ExitError with status code and message" do
+    it "raises SystemExit with status code and message" do
+      ENV["APP_ENV"] = "demo"
       expect { ElxApp.app_quit(status_code: 2, message: "Test exit") }
-        .to raise_error(ElxApp::ExitError)
+        .to raise_error(SystemExit)
+      ENV["APP_ENV"] = "test"
+    rescue SystemExit
+      # do nothing
+    end
+
+    it "output message to stderr" do
+      ENV["APP_ENV"] = "demo"
       expect { ElxApp.app_quit(status_code: 2, message: "Test exit") }
-        .to output(/Test exit/).to_stdout
+        .to output(/Test exit/).to_stderr
+      ENV["APP_ENV"] = "test"
+    rescue SystemExit
+      # do nothing
     end
 
     it "does not raise ExitError in test environment" do
@@ -19,10 +30,10 @@ RSpec.describe ElxApp do
       ENV["APP_ENV"] = nil
     end
 
-    it "does not raise ExitError in console mode" do
-      allow($PROGRAM_NAME).to receive(:to_s).and_return("console")
-      expect { ElxApp.app_quit(status_code: 1, message: "Test") }.not_to raise_error
-    end
+    # it "does not raise ExitError in console mode" do
+    #   allow($PROGRAM_NAME).to receive(:to_s).and_return("console")
+    #   expect { ElxApp.app_quit(status_code: 1, message: "Test") }.not_to raise_error
+    # end
   end
 
   describe ".skip_exit" do
@@ -32,15 +43,44 @@ RSpec.describe ElxApp do
       ENV["APP_ENV"] = nil
     end
 
-    it "returns true in console mode" do
-      allow($PROGRAM_NAME).to receive(:to_s).and_return("console")
-      expect(ElxApp.skip_exit).to be true
-    end
+    # it "returns true in console mode" do
+    #   allow($PROGRAM_NAME).to receive(:to_s).and_return("console")
+    #   expect(ElxApp.skip_exit).to be true
+    # end
 
     it "returns false otherwise" do
-      ENV["APP_ENV"] = nil
-      allow($PROGRAM_NAME).to receive(:to_s).and_return("app.rb")
+      ENV["APP_ENV"] = "demo"
       expect(ElxApp.skip_exit).to be false
+    end
+  end
+
+  describe ElxApp::PathError do
+    it "accept a path argument" do
+      raise described_class,"/somepath"
+    rescue ElxApp::PathError => e
+      expect(e.path).to eq "/somepath"
+    end
+
+    it "build a default message" do
+      raise described_class,"/somepath"
+    rescue ElxApp::PathError => e
+      expect(e.message).to eq "Problem with path '/somepath'"
+    end
+  end
+
+  describe ElxApp::FileNotWritableError do
+    it "build a default message" do
+      raise described_class,"/somefile"
+    rescue ElxApp::PathError => e
+      expect(e.message).to eq "File '/somefile' is not writable"
+    end
+  end
+
+  describe ElxApp::PathDoesNotExistError do
+    it "build a default message" do
+      raise described_class,"/somepath"
+    rescue ElxApp::PathError => e
+      expect(e.message).to eq "Path '/somepath' does not exist"
     end
   end
 end

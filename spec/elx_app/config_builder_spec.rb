@@ -19,6 +19,16 @@ def create_demo(path)
   end
 end
 
+def create_bad_demo(path)
+  FileUtils.mkdir_p(File.join(path, "bads"))
+  (1..2).each do |x|
+    File.write("#{path}/bads/item#{x}.yml", <<~YML)
+      ---
+      name: price: 'some more?'
+    YML
+  end
+end
+
 module ElxApp
   RSpec.describe ConfigBuilder do
     let(:cb_class) { described_class }
@@ -59,6 +69,25 @@ module ElxApp
           expect do
             cb_class.new(name: "demo", filename: "demo.yml", glob: "*.ini")
           end.to raise_error(ArgumentError)
+        end
+      end
+
+      context "when given bad YAML file" do
+        let(:tmpdir) { Dir.mktmpdir }
+
+        before do
+          create_bad_demo(tmpdir)
+        end
+
+        after do
+          FileUtils.rm_rf(tmpdir)
+        end
+
+        it "raise ElxApp::Error when reading bad YAML content" do
+          filename = "#{tmpdir}/bad_config.yml"
+          expect do
+            cb_class.new(name: "bads", filename: filename, glob: "bads/*.yml")
+          end.to raise_error(Error, /Failed to parse YAML file/)
         end
       end
 

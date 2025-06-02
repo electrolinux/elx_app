@@ -111,8 +111,8 @@ module ElxApp
   # @param message [String, nil] Optional exit message
   # @return [void]
   # @raise [ExitError] Unless in test or console mode
-  def self.app_quit(status_code: 1, message: nil)
-    return if skip_exit
+  def self.app_quit(status_code: 0, message: nil)
+    return quit_message(message) if skip_exit
 
     raise ExitError, status_code, message
   end
@@ -121,6 +121,10 @@ module ElxApp
   # @return [Boolean] True if exit should be skipped, false otherwise
   def self.skip_exit
     ENV["APP_ENV"] == "test" || File.basename($PROGRAM_NAME) == "console"
+  end
+
+  def self.quit_message(message = nil)
+    $stderr.puts(message) if message
   end
 
   autoload :Application, "elx_app/application"

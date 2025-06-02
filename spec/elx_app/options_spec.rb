@@ -41,6 +41,30 @@ RSpec.describe ElxApp::Options do
       expect(options.log_file).to eq "output.log"
     end
 
+    it "sets up default log file if option --log" do
+      log_path = ENV.fetch("LOG_PATH", Dir.pwd)
+      parser = OptionParser.new
+      options.define_options(parser)
+      parser.parse!(["--log"])
+      expect(options.log_file).to eq File.join(log_path, "test.log")
+    end
+
+    it "sets up log_level option" do
+      parser = OptionParser.new
+      options.define_options(parser)
+      parser.parse!(["--log_level", "info"])
+      expect(options.log).to be true
+      expect(options.log_level).to eq Logger.const_get("INFO")
+    end
+
+    it "raise for incorrect log_level option" do
+      parser = OptionParser.new
+      options.define_options(parser)
+      expect do
+        parser.parse!(["--log_level", "WARNING"])
+      end.to raise_error(OptionParser::InvalidOption, /--log_level Invalid log level:/)
+    end
+
     it "sets up config option" do
       parser = OptionParser.new
       options.define_options(parser)
@@ -87,6 +111,52 @@ RSpec.describe ElxApp::Options do
       expect do
         parser.parse!(["--config-file", "/root/inaccessible.yml"])
       end.to raise_error(OptionParser::InvalidOption, /Invalid config_file.*not readable or directory is not writable/)
+    end
+
+    context "when log_file directory is not writable" do
+      it "raises InvalidOption for unwritable log file directory" do
+        parser = OptionParser.new
+        options.define_options(parser)
+        allow(options).to receive(:path_writable?).with("/unwritable").and_return(false)
+        expect do
+          parser.parse!(["--log-file", "/unwritable/output.log"])
+        end.to raise_error(OptionParser::InvalidOption, /--log-file Invalid log_file: /)
+      end
+    end
+
+    context "when config_file directory is not readable" do
+      it "raises InvalidOption for unreadable config file directory" do
+        parser = OptionParser.new
+        options.define_options(parser)
+        allow(options).to receive(:path_readable?).with("/unreadable").and_return(false)
+        # allow(options).to receive(:path_writable?).with("/unreadable").and_return(true)
+        expect do
+          parser.parse!(["--config-file", "/unreadable/custom.yml"])
+        end.to raise_error(OptionParser::InvalidOption, /--config-file Invalid config_file: /)
+      end
+    end
+
+    context "when config_file directory is not writable" do
+      it "raises InvalidOption for unwritable config file directory" do
+        parser = OptionParser.new
+        options.define_options(parser)
+        allow(options).to receive(:path_readable?).with("/unwritable").and_return(true)
+        allow(options).to receive(:path_writable?).with("/unwritable").and_return(false)
+        expect do
+          parser.parse!(["--config-file", "/unwritable/custom.yml"])
+        end.to raise_error(OptionParser::InvalidOption, /--config-file Invalid config_file: /)
+      end
+    end
+
+    context "when config is enabled without config_file" do
+      it "sets default config_file based on app name and ENV" do
+        base_path = ENV.fetch("BASE_PATH", Dir.pwd.chomp)
+        parser = OptionParser.new
+        options.define_options(parser)
+        parser.parse!(["--config"])
+        expect(options.config_file).to eq(File.join(base_path, "test.yml"))
+        expect(options.config).to be true
+      end
     end
   end
 end

@@ -3,11 +3,13 @@
 require "spec_helper"
 require "tmpdir"
 require "elx_app"
+require_relative "../../exe/gem_to_markdown"
 
 RSpec.describe ElxApp::ShareGemApp do
   let(:tmpdir) { Dir.mktmpdir }
   let(:options) { ElxApp::AppOptions.new(usage: "Test gem_to_markdown") }
   let(:app) { described_class.new(options: options, auto_start: false) }
+  let(:version) { ElxApp::VERSION }
 
   before do
     allow(Dir).to receive(:pwd).and_return(tmpdir)
@@ -22,13 +24,13 @@ RSpec.describe ElxApp::ShareGemApp do
     it "generates gem markdown by default" do
       app.args = []
       app.run
-      expect(File.exist?(File.join(tmpdir, "elx_app-gem.md"))).to be true
+      expect(File.exist?(File.join(tmpdir, "elx_app-#{version}.gem.md"))).to be true
     end
 
     it "generates lib markdown for 'lib' argument" do
       app.args = ["lib"]
       app.run
-      expect(File.exist?(File.join(tmpdir, "elx_app-lib.md"))).to be true
+      expect(File.exist?(File.join(tmpdir, "elx_app-#{version}.lib.md"))).to be true
     end
   end
 
