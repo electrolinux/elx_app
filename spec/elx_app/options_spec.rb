@@ -7,6 +7,10 @@ require "spec_helper"
 RSpec.describe ElxApp::Options do
   let(:options) { described_class.new(app: "test", version: "0.3.4") }
 
+  before do
+    ENV["APP_ENV"] = "test"
+  end
+
   describe "#define_options" do
     it "sets up help option" do
       parser = OptionParser.new

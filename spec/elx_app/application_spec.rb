@@ -219,7 +219,7 @@ RSpec.describe ElxApp::Application do
 
   describe "#app_quit" do
     it "call ElxApp.app_quit" do
-      expect{ app.app_quit(status_code: 0, message: "Bye") }.to output(/Bye/).to_stderr
+      expect { app.app_quit(status_code: 0, message: "Bye") }.to output(/Bye/).to_stderr
     end
   end
 

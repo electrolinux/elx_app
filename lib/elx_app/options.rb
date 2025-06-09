@@ -112,6 +112,7 @@ module ElxApp
         end
 
         @log_level = Logger.const_get(level.upcase)
+        @log_file ||= @default_log
         @log = true
       end
     end

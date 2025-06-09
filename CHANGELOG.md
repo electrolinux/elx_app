@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+## [0.2.4] - 2025-06-09
+
+- minor improvements
+
 ## [0.2.3] - 2025-06-02
 
 - improve code coverage up to 100%

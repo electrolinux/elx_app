@@ -1,8 +1,11 @@
 # frozen_string_literal: true
 
-require "spec_helper"
+require "logger"
 require "tmpdir"
 require "tty-prompt"
+
+require "spec_helper"
+
 require "elx_app/prompt"
 
 RSpec.describe ElxApp::Prompt do

@@ -1,15 +1,13 @@
 # frozen_string_literal: true
 
 require "simplecov"
-require "simplecov-json"
 require "simplecov-console"
 
 SimpleCov.start do
-  add_filter "/spec/" # Ignore les fichiers de test
-  minimum_coverage 90 # Cible 90 % de couverture
+  add_filter "/spec/" # Ignore spec files
+  minimum_coverage 90 # Aims at 90 % coverage
   formatter SimpleCov::Formatter::MultiFormatter.new([
     SimpleCov::Formatter::HTMLFormatter,
-    SimpleCov::Formatter::JSONFormatter,
     SimpleCov::Formatter::Console
   ])
 end

@@ -124,7 +124,7 @@ module ElxApp
   end
 
   def self.quit_message(message = nil)
-    $stderr.puts(message) if message
+    warn(message) if message
   end
 
   autoload :Application, "elx_app/application"

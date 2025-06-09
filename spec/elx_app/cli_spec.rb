@@ -123,7 +123,9 @@ module ElxApp
 
       it "raises CliError for Errno::ENOENT when raise_on_error is true" do
         bad_pipeline = "ls | nonexistent_cmd"
-        expect { cli.pipeline(bad_pipeline) }.to raise_error(CliError, /Pipeline failed: No such file or directory - nonexistent_cmd/)
+        expect do
+          cli.pipeline(bad_pipeline)
+        end.to raise_error(CliError, /Pipeline failed: No such file or directory - nonexistent_cmd/)
         expect(logger).to have_received(:error)
       end
 
