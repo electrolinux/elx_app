@@ -1,15 +1,17 @@
 # frozen_string_literal: true
 
-require "simplecov"
-require "simplecov-console"
+unless ENV["DISABLE_SIMPLECOV"]
+  require "simplecov"
+  require "simplecov-console"
 
-SimpleCov.start do
-  add_filter "/spec/" # Ignore spec files
-  minimum_coverage 90 # Aims at 90 % coverage
-  formatter SimpleCov::Formatter::MultiFormatter.new([
-    SimpleCov::Formatter::HTMLFormatter,
-    SimpleCov::Formatter::Console
-  ])
+  SimpleCov.start do
+    add_filter "/spec/" # Ignore spec files
+    minimum_coverage 90 # Aims at 90 % coverage
+    formatter SimpleCov::Formatter::MultiFormatter.new([
+      SimpleCov::Formatter::HTMLFormatter,
+      SimpleCov::Formatter::Console
+    ])
+  end
 end
 
 require "bundler/setup"

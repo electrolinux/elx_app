@@ -1,5 +1,11 @@
 ## [Unreleased]
 
+## [0.2.5] - 2025-06-10
+
+- improve `Cli` class
+- extract methods from `Cli` class into `CliHelper` module
+- improve documentation and tests
+
 ## [0.2.4] - 2025-06-09
 
 - minor improvements

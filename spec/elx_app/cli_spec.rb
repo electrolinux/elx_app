@@ -2,6 +2,7 @@
 
 require "logger"
 require "tmpdir"
+require "timeout"
 
 require "elx_app"
 require "elx_app/cli"
@@ -66,6 +67,26 @@ module ElxApp
           cli.run(%w[echo Hello, World!], log_return: true)
           expect(logger).to have_received(:debug).with(/Cli::run echo Hello, World!/).ordered
           expect(logger).to have_received(:debug).with(a_string_including("Hello, World!")).at_least(:once)
+        end
+      end
+
+      context "with timeout" do
+        it "executes command within timeout" do
+          result = cli.run(%w[echo Hello], timeout: 5)
+          expect(result.chomp).to eq("Hello")
+        end
+
+        it "raises Timeout::Error when command exceeds timeout" do
+          expect do
+            cli.run(%w[sleep 2], timeout: 0.1)
+          end.to raise_error(Timeout::Error)
+        end
+
+        it "sets appropriate error message on timeout" do
+          cli.run(%w[sleep 2], timeout: 0.1)
+        rescue Timeout::Error
+          expect(cli.error).to eq("Command timed out after 0.1 seconds")
+          expect(cli.status).to be_nil
         end
       end
     end
@@ -136,6 +157,26 @@ module ElxApp
       end
     end
 
+    context "with timeout" do
+      it "executes pipeline within timeout" do
+        result = cli.pipeline(%w[echo Hello], %w[cat], timeout: 5)
+        expect(result.chomp).to eq("Hello")
+      end
+
+      it "raises Timeout::Error when pipeline exceeds timeout" do
+        expect do
+          cli.pipeline(%w[sleep 2], %w[cat], timeout: 0.1)
+        end.to raise_error(Timeout::Error)
+      end
+
+      it "sets appropriate error message on pipeline timeout" do
+        cli.pipeline(%w[sleep 2], %w[cat], timeout: 0.1)
+      rescue Timeout::Error
+        expect(cli.error).to eq("Pipeline timed out after 0.1 seconds")
+        expect(cli.status).to be_nil
+      end
+    end
+
     describe "#split_commands" do
       it "handles complex pipe-separated string" do
         command = "ls -l | grep spec | wc -l"
@@ -157,6 +198,102 @@ module ElxApp
         expect(logger).to receive(:debug).with(/Pipeline failed: .*exit 1/)
         result = cli.send(:handle_pipeline_failure, statuses, false, :debug)
         expect(result).to eq("")
+      end
+    end
+
+    describe "#cleanup_processes" do
+      it "initializes with empty running_processes array" do
+        expect(cli.running_processes).to eq([])
+      end
+
+      it "returns early when no running processes" do
+        expect(logger).not_to receive(:debug)
+        cli.cleanup_processes
+      end
+
+      it "logs cleanup when processes exist" do
+        cli.instance_variable_set(:@running_processes, [12_345])
+        allow(Process).to receive(:kill).and_raise(Errno::ESRCH)
+        expect(logger).to receive(:debug).with("Cleaning up 1 running processes")
+        cli.cleanup_processes
+      end
+
+      it "handles process termination gracefully" do
+        pid = 12_345
+        cli.instance_variable_set(:@running_processes, [pid])
+
+        expect(Process).to receive(:kill).with("TERM", pid).ordered
+        allow(Process).to receive(:kill).with(0, pid).and_raise(Errno::ESRCH)
+        expect(logger).to receive(:debug).with("Cleaning up 1 running processes")
+        expect(logger).to receive(:debug).with("Sent SIGTERM to process #{pid}")
+        expect(logger).to receive(:debug).with("Process #{pid} terminated gracefully")
+
+        cli.cleanup_processes(grace_period: 0.1)
+        expect(cli.running_processes).to be_empty
+      end
+
+      it "force kills unresponsive processes" do
+        pid = 12_345
+        cli.instance_variable_set(:@running_processes, [pid])
+
+        expect(Process).to receive(:kill).with("TERM", pid).ordered
+        expect(Process).to receive(:kill).with(0, pid).at_least(:once) # Check if still running
+        expect(Process).to receive(:kill).with("KILL", pid).ordered
+        expect(logger).to receive(:debug).with("Cleaning up 1 running processes")
+        expect(logger).to receive(:debug).with("Sent SIGTERM to process #{pid}")
+        expect(logger).to receive(:warn).with("Force killed process #{pid}")
+
+        cli.cleanup_processes(grace_period: 0.1)
+        expect(cli.running_processes).to be_empty
+      end
+
+      it "handles permission errors gracefully" do
+        pid = 12_345
+        cli.instance_variable_set(:@running_processes, [pid])
+
+        allow(Process).to receive(:kill).with("TERM", pid).and_raise(Errno::EPERM)
+        allow(Process).to receive(:kill).with(0, pid).and_raise(Errno::ESRCH)
+        expect(logger).to receive(:debug).with("Cleaning up 1 running processes")
+        expect(logger).to receive(:warn).with("No permission to terminate process #{pid}")
+        expect(logger).to receive(:debug).with("Process #{pid} terminated gracefully")
+
+        cli.cleanup_processes(grace_period: 0.1)
+        expect(cli.running_processes).to be_empty
+      end
+    end
+
+    describe "#execute_with_timeout" do
+      it "executes command successfully within timeout" do
+        cmd = %w[echo test]
+        cli.send(:execute_with_timeout, cmd, 5, {})
+        expect(cli.output.chomp).to eq("test")
+        expect(cli.status.success?).to be true
+      end
+
+      it "raises Timeout::Error and sets error message" do
+        cmd = %w[sleep 2]
+        expect do
+          cli.send(:execute_with_timeout, cmd, 0.1, {})
+        end.to raise_error(Timeout::Error)
+        expect(cli.error).to eq("Command timed out after 0.1 seconds")
+        expect(cli.status).to be_nil
+      end
+    end
+
+    describe "#execute_pipeline_with_timeout" do
+      it "executes pipeline successfully within timeout" do
+        cmds = [%w[echo test], ["cat"]]
+        result = cli.send(:execute_pipeline_with_timeout, cmds, 5, true, "debug", {})
+        expect(result.chomp).to eq("test")
+      end
+
+      it "raises Timeout::Error and sets error message" do
+        cmds = [%w[sleep 2], ["cat"]]
+        expect do
+          cli.send(:execute_pipeline_with_timeout, cmds, 0.1, true, "debug", {})
+        end.to raise_error(Timeout::Error)
+        expect(cli.error).to eq("Pipeline timed out after 0.1 seconds")
+        expect(cli.status).to be_nil
       end
     end
   end
