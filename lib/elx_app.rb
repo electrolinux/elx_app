@@ -128,6 +128,7 @@ module ElxApp
   end
 
   autoload :Application, "elx_app/application"
+  autoload :Cli, "elx_app/cli"
   autoload :Config, "elx_app/config"
   autoload :Display, "elx_app/display"
   autoload :FileSectionUpdater, "elx_app/file_section_updater"

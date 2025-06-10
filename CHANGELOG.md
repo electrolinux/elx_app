@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+## [0.2.6] - 2025-06-11
+
+Add `Cli` to autoload in lib/elx_app.rb
+
 ## [0.2.5] - 2025-06-10
 
 - improve `Cli` class
