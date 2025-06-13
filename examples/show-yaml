@@ -1,0 +1,16 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require "elx_app"
+
+module ElxApp
+  # Demo showing YamlShow class usage
+  class ShowYamlApp < ElxApp::Application
+    def run
+      file = @args[0] || ".rubocop.yml"
+      YamlShow.new(File.read(file))
+    end
+  end
+end
+
+ElxApp::ShowYamlApp.new if __FILE__ == $PROGRAM_NAME

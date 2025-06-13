@@ -8,7 +8,10 @@ require "elx_app"
 module ElxApp
   # Simple app to create a markdown representation of this gem
   class ShareGemApp < Application
+    attr_reader :gem_path
+
     def run
+      @gem_path = options.gem_path || Dir.pwd
       return write(share_lib, "lib") if args[0] == "lib"
       return write(share_spec, "spec") if args[0] == "spec"
       return write(share_exe, "exe") if args[0] == "exe"
@@ -17,24 +20,32 @@ module ElxApp
     end
 
     def share_lib
-      files_to_markdown(Dir.glob(["lib/**/*.rb"]))
+      Dir.chdir(@gem_path) do
+        files_to_markdown(Dir.glob(["lib/**/*.rb"]))
+      end
     end
 
     def share_spec
-      files_to_markdown(Dir.glob(["spec/**/*.rb"]))
+      Dir.chdir(@gem_path) do
+        files_to_markdown(Dir.glob(["spec/**/*.rb"]))
+      end
     end
 
     def share_exe
-      files_to_markdown(Dir.glob(["exe/**/*"]))
+      Dir.chdir(@gem_path) do
+        files_to_markdown(Dir.glob(["exe/**/*"]))
+      end
     end
 
     def share_gem
-      data = StringIO.new
-      data << files_to_markdown(%w[elx_app.gemspec Gemfile Rakefile])
-      data << share_exe
-      data << share_lib
-      data << share_spec
-      data.string
+      Dir.chdir(@gem_path) do
+        data = StringIO.new
+        data << files_to_markdown(%w[#{gemname}.gemspec Gemfile Rakefile])
+        data << share_exe
+        data << share_lib
+        data << share_spec
+        data.string
+      end
     end
 
     private
@@ -62,17 +73,23 @@ module ElxApp
     end
 
     def write(data, what)
-      filename = "#{gemname}-#{VERSION}.#{what}.md"
-      File.write(File.join(path, filename), data)
-      puts Rainbow("File #{filename} just created in #{path}.").green
+      Dir.chdir(@gem_path) do
+        filename = "#{gemname}-#{VERSION}.#{what}.md"
+        File.write(File.join(path, filename), data)
+        puts Rainbow("File #{filename} just created in #{path}.").green
+      end
     end
   end
 
   # Simple Options class for our simple app :)
   class AppOptions < Options
-    attr_reader :path
+    attr_reader :path, :gem_path
 
     def define_app_options(parser)
+      parser.on("-g", "--gem-path PATH", "If you want to markdown another gem (default: [#{Dir.pwd}]") do |path|
+        @gem_path = path
+      end
+
       parser.on("-p", "--path PATH", "Where to output files (default: [#{Dir.pwd}]") do |path|
         @path = path
       end
