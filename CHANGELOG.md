@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+## [0.2.8] - 2025-06-13
+
+Add `spec/support/yaml_spec.yml` to git repo
+
 ## [0.2.7] - 2025-06-13
 
 Add `YamlShow` class and related spec

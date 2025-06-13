@@ -1,0 +1,17 @@
+---
+# Testing our YamlShow class
+simple: Simple string
+hash:
+  key1: First key
+  key2: Second key
+  simple_array:
+    - item one
+    - item two
+  array_of_hash:
+    - name: John Doe
+      age: 75
+    - name: Jane Doe
+      age: 57
+  spanning_key: |
+    This is a multi lines
+    entry for testing
