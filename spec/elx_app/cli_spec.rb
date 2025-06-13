@@ -260,6 +260,21 @@ module ElxApp
         cli.cleanup_processes(grace_period: 0.1)
         expect(cli.running_processes).to be_empty
       end
+
+      it "handles permission errors during force kill" do
+        pid = 12_345
+        cli.instance_variable_set(:@running_processes, [pid])
+
+        expect(Process).to receive(:kill).with("TERM", pid).ordered
+        expect(Process).to receive(:kill).with(0, pid).at_least(:once) # Check if still running
+        expect(Process).to receive(:kill).with("KILL", pid).and_raise(Errno::EPERM)
+        expect(logger).to receive(:debug).with("Cleaning up 1 running processes")
+        expect(logger).to receive(:debug).with("Sent SIGTERM to process #{pid}")
+        expect(logger).to receive(:warn).with("No permission to force kill process #{pid}")
+
+        cli.cleanup_processes(grace_period: 0.1)
+        expect(cli.running_processes).to be_empty
+      end
     end
 
     describe "#execute_with_timeout" do
@@ -294,6 +309,31 @@ module ElxApp
         end.to raise_error(Timeout::Error)
         expect(cli.error).to eq("Pipeline timed out after 0.1 seconds")
         expect(cli.status).to be_nil
+      end
+    end
+
+    describe "#kill_process_on_timeout" do
+      it "handles StandardError during process cleanup" do
+        pid = 12_345
+        allow(Process).to receive(:kill).with("TERM", pid)
+        allow(cli).to receive(:sleep)
+        allow(Process).to receive(:kill).with("KILL", pid).and_raise(StandardError, "Unknown error")
+
+        # Should not raise error, just silently handle it
+        expect { cli.send(:kill_process_on_timeout, pid) }.not_to raise_error
+      end
+    end
+
+    describe "#cleanup_pipeline_processes" do
+      it "handles StandardError during pipeline cleanup" do
+        pids = [12_345, 12_346]
+        allow(Process).to receive(:kill).with("TERM", 12_345)
+        allow(cli).to receive(:sleep)
+        allow(Process).to receive(:kill).with("KILL", 12_345).and_raise(StandardError, "Unknown error")
+        allow(Process).to receive(:kill).with("TERM", 12_346).and_raise(Errno::ESRCH)
+
+        # Should not raise error, just silently handle it
+        expect { cli.send(:cleanup_pipeline_processes, pids) }.not_to raise_error
       end
     end
   end
