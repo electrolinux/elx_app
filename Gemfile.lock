@@ -1,7 +1,7 @@
 PATH
   remote: .
   specs:
-    elx_app (0.2.6)
+    elx_app (0.2.7)
       deep_merge (~> 1.2.2)
       dotenv (~> 3.1.8)
       mustache (~> 1.1)

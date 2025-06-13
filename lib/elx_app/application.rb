@@ -65,7 +65,7 @@ module ElxApp
       logger&.debug("Broadcasting parsed event with args: #{@args.inspect}")
       broadcast(:parsed, self, options, @args)
       options
-    rescue OptionParser::InvalidOption => e
+    rescue OptionParser::InvalidOption, ArgumentError => e
       exit_parser(opt_parser, message: e.message, status_code: 1)
     rescue StandardError => e
       exit_parser(opt_parser, message: e.message)

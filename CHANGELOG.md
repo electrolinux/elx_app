@@ -1,5 +1,12 @@
 ## [Unreleased]
 
+## [0.2.7] - 2025-06-13
+
+Add `YamlShow` class and related spec
+Add `examples/show-yaml` 
+Improve `exe/gem-to-markdown`
+Improve Application.parse rescue
+
 ## [0.2.6] - 2025-06-11
 
 Add `Cli` to autoload in lib/elx_app.rb
