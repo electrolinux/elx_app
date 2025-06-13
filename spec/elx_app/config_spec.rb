@@ -249,50 +249,11 @@ RSpec.describe ElxApp::Config do
       let(:config) { described_class.new(settings) }
 
       it "raises an error for unwritable config file" do
-        allow(File).to receive(:writable?).and_return(true)
-        allow(File).to receive(:writable?).with("/unwritable/file.yml").and_return(false)
-        expect { config.write }
-          .to raise_error(ElxApp::Error, "Config is missing a valid (writable) 'configfile' entry.")
-      end
-
-      it "raises an error when writing fails with Errno::EACCES" do
-        allow(File).to receive(:writable?).and_return(true)
-        allow(File).to receive(:writable?).with("/unwritable/file.yml").and_return(true)
-        allow(File).to receive(:write).with("/unwritable/file.yml",
-                                            any_args).and_raise(Errno::EACCES.new("Permission denied"))
-
-        expect { config.write }
-          .to raise_error(RuntimeError,
-                          "Cannot write to config file '/unwritable/file.yml': Permission denied - Permission denied")
-      end
-    end
-  end
-
-  describe "#writable_configfile?" do
-    it "returns false if configfile is missing" do
-      config = described_class.new({})
-      expect(config.send(:writable_configfile?)).to be false
-    end
-
-    it "returns false for unwritable file" do
-      config_file = File.join(cfg_path, "config_test.yml")
-      File.write(config_file, "---\nfoo: bar")
-      File.chmod(0o400, config_file)
-      config = described_class.new({ "configfile" => config_file })
-      expect(config.send(:writable_configfile?)).to be false
-    end
-  end
-
-  describe "#write" do
-    context "when configfile is not writable" do
-      let(:settings) { { "configfile" => "/unwritable/file.yml" } }
-      let(:config) { described_class.new(settings) }
-
-      it "raises an error for unwritable config file" do
         # Mock par défaut pour File.writable? pour éviter les erreurs inattendues
         allow(File).to receive(:writable?).and_return(true)
         # Mock spécifique pour notre fichier
         allow(File).to receive(:writable?).with("/unwritable/file.yml").and_return(false)
+        allow(File).to receive(:writable?).with("/unwritable").and_return(false)
 
         expect { config.write }
           .to raise_error(ElxApp::Error, "Config is missing a valid (writable) 'configfile' entry.")
@@ -310,6 +271,21 @@ RSpec.describe ElxApp::Config do
         expect { config.write }
           .to raise_error(/Cannot write to config file '\/unwritable\/file.yml': Permission denied/)
       end
+    end
+  end
+
+  describe "#writable_configfile?" do
+    it "returns false if configfile is missing" do
+      config = described_class.new({})
+      expect(config.send(:writable_configfile?)).to be false
+    end
+
+    it "returns false for unwritable file" do
+      config_file = File.join(cfg_path, "config_test.yml")
+      File.write(config_file, "---\nfoo: bar")
+      File.chmod(0o400, config_file)
+      config = described_class.new({ "configfile" => config_file })
+      expect(config.send(:writable_configfile?)).to be false
     end
   end
 

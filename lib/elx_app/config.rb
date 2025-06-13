@@ -130,7 +130,20 @@ module ElxApp
     def writable_configfile?
       return false unless settings.key?("configfile")
 
-      File.writable?(settings["configfile"])
+      filename = settings["configfile"]
+
+      begin
+        return true if File.writable?(filename)
+        return false if File.exist?(filename)
+      rescue Errno::ENOENT
+      end
+
+      begin
+        return true if File.writable?(File.dirname(filename))
+      rescue Errno::ENOENT, Errno::ENOTDIR
+      end
+
+      false
     end
 
     def find_builder_key(key)

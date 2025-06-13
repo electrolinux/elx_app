@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+## [0.2.9] - 2025-06-13
+
+Improve `Config` class and spec
+
 ## [0.2.8] - 2025-06-13
 
 Add `spec/support/yaml_spec.yml` to git repo
