@@ -34,7 +34,6 @@ Gem::Specification.new do |spec|
   spec.executables = spec.files.grep(%r{\Aexe/}) { |f| File.basename(f) }
   spec.require_paths = ["lib"]
 
-  spec.add_dependency "deep_merge", "~> 1.2.2"
   spec.add_dependency "dotenv", "~> 3.1.8"
   spec.add_dependency "mustache", "~> 1.1"
   spec.add_dependency "rainbow", "~> 3.1.1"

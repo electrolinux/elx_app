@@ -238,7 +238,7 @@ RSpec.describe ElxApp::Application do
     end
   end
 
-  describe "#load_end_log_config" do
+  describe "#load_and_log_config" do
     it "load given config file" do
       filename = File.join(tmpdir, "demo.yml")
       app = SpyConfigApp.new

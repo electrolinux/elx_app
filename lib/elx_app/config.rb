@@ -1,6 +1,5 @@
 # frozen_string_literal: true
 
-require "deep_merge"
 require "yaml"
 require "elx_app/path_utils"
 require "elx_app/config_loader"
@@ -25,26 +24,41 @@ module ElxApp
     #
     # @param settings [Hash] Initial configuration settings (default: {}).
     # @param app [String] Application name (default: derived from $PROGRAM_NAME).
-    # @param defaults [Hash, nil] Default settings to merge with settings.
     # @return [Config] A new Config instance.
-    def initialize(settings = {}, app: nil, defaults: nil)
+    def initialize(settings = {}, app: nil)
+      @settings = merge_settings(settings)
       @app = app || File.basename($PROGRAM_NAME, File.extname($PROGRAM_NAME))
-      @settings = defaults&.deep_merge(settings) || settings
+      # @settings = defaults&.merge(settings) || {}
+      # @settings = defaults&.merge(settings || {}) || {} if defaults.is_a?(Hash)
+      # @settings = settings
       @loaders  = {}
       @builders = {}
       resolve_loaders(@settings)
     end
 
-    def self.from_file(cfg_file, app: nil, defaults: nil, must_exist: false)
-      validate_file_access(cfg_file, must_exist)
-      return new_from_file(cfg_file, app: app, defaults: defaults) unless file_accessible?(cfg_file)
+    def merge_settings(settings)
+      return (settings || {}) if default_settings.empty?
 
-      build_config_from_yaml(cfg_file, app: app, defaults: defaults)
+      default_settings.merge(settings || {})
     end
 
-    def self.new_from_file(filename, app: nil, defaults: nil)
+    # Allow the class to provide it's own default settings
+
+    # @return [Hash] A Hash to be merged with the provided settings argument
+    def default_settings
+      {}
+    end
+
+    def self.from_file(cfg_file, app: nil, must_exist: false)
+      validate_file_access(cfg_file, must_exist)
+      return new_from_file(cfg_file, app: app) unless file_accessible?(cfg_file)
+
+      build_config_from_yaml(cfg_file, app: app)
+    end
+
+    def self.new_from_file(filename, app: nil)
       ensure_writable_file(filename)
-      new({}, app: app, defaults: defaults).tap do |cfg|
+      new({}, app: app).tap do |cfg|
         cfg.set("configfile", filename)
       end
     end
@@ -110,10 +124,10 @@ module ElxApp
       File.exist?(cfg_file) && File.readable?(cfg_file)
     end
 
-    def self.build_config_from_yaml(cfg_file, app: nil, defaults: nil)
+    def self.build_config_from_yaml(cfg_file, app: nil)
       data = load_yaml_file(cfg_file)
       data["configfile"] = cfg_file unless data.key?("configfile")
-      new(data, app: app, defaults: defaults)
+      new(data, app: app)
     rescue Psych::SyntaxError => e
       raise "Failed to parse YAML file '#{cfg_file}': #{e.message}"
     end

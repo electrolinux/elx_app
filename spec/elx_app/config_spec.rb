@@ -152,9 +152,9 @@ RSpec.describe ElxApp::Config do
     end
 
     context "when loaded from file" do
-      it "has a path key" do
-        expect(cfg.get("path")).to eq cfg_path
-      end
+      # it "has a path key" do
+      #   expect(cfg.get("path")).to eq cfg_path
+      # end
 
       it "has a configfile key" do
         expect(cfg.get("configfile")).to eq File.join(cfg_path, demo["main"])

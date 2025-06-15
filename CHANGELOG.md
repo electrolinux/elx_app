@@ -1,5 +1,12 @@
 ## [Unreleased]
 
+## [0.3.0] - 2025-06-13
+
+Get rid of the buggy `deep_merge` gem
+Improve `Config` class and spec:
+- remove `defaults:` argument in `initialize`
+- add a `default_settings` method
+
 ## [0.2.9] - 2025-06-13
 
 Improve `Config` class and spec
