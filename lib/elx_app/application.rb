@@ -25,9 +25,10 @@ module ElxApp
     # @param options [ElxApp::Options, nil] Options instance
     # @param logger [Logger, nil] Logger instance
     # @param config [ElxApp::Config, nil] Config instance
+    # @param auto_start [Boolean] Whether to automatically call start (default: true)
     # @return [Application]
-    def self.ensure_app(app, options: nil, logger: nil, config: nil)
-      app.new(options: options, logger: logger, config: config)
+    def self.ensure_app(app, options: nil, logger: nil, config: nil, auto_start: true)
+      app.new(options: options, logger: logger, config: config, auto_start: auto_start)
     rescue Error => e
       puts Rainbow("Error: #{e.message}").red
       ElxApp.app_quit

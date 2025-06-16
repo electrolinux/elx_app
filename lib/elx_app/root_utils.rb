@@ -11,8 +11,15 @@ module ElxApp
     # Helper to enforce app to be run as root
     #
     module ClassMethods
-      def ensure_root_app(options: nil, logger: nil, config: nil)
-        return new(options: options, logger: logger, config: config) if Process.uid.zero?
+      # Creates an application instance with error handling
+      # @param app [Class] Application class
+      # @param options [ElxApp::Options, nil] Options instance
+      # @param logger [Logger, nil] Logger instance
+      # @param config [ElxApp::Config, nil] Config instance
+      # @param auto_start [Boolean] Whether to automatically call start (default: true)
+      # @return [Application]
+      def ensure_root_app(options: nil, logger: nil, config: nil, auto_start: true)
+        return new(options: options, logger: logger, config: config, auto_start: auto_start) if Process.uid.zero?
 
         puts Rainbow("Reloading application with sudo...").orangered
         via_bundle = $PROGRAM_NAME.match?(%r{^(exe|bin)/})

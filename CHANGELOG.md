@@ -1,5 +1,10 @@
 ## [Unreleased]
 
+## [0.3.1] - 2025-06-16
+
+Add `auto_start: true` to `Application.ensure_app`
+Add `auto_start: true` to `Application.ensure_root_app`
+
 ## [0.3.0] - 2025-06-13
 
 Get rid of the buggy `deep_merge` gem
