@@ -18,9 +18,9 @@ module ElxApp
     # @param question [String] The question to ask
     # @param default [Boolean] Default answer (true/false)
     # @return [Boolean] User's answer
-    def yes?(question, default: nil)
+    def yes?(question, **)
       logger&.debug("Prompting: #{question}")
-      prompt.yes?(question, default: default)
+      prompt.yes?(question, **)
     end
 
     # Asks the user to select an option from a list
@@ -28,9 +28,9 @@ module ElxApp
     # @param question [String] The question or prompt message
     # @param choices [Array<String>] List of options
     # @return [String] Selected option
-    def select(question, choices)
+    def select(question, choices, **)
       logger&.debug("Prompting: #{question} (choices: #{choices.join(", ")})")
-      prompt.select(question, choices)
+      prompt.select(question, choices, **)
     end
 
     # Asks for text input with optional validation

@@ -20,20 +20,26 @@ def create_config(path)
   YML
 end
 
+class TestApp < ElxApp::Application
+  def options_class
+    ElxApp::Options
+  end
+end
+
 # Fake App for testing some parse path
-class ParsedApp < ElxApp::Application
+class ParsedApp < TestApp
   def parsed(*args)
     raise ElxApp::Error, "Error in parsed"
   end
 end
 
-class StartedApp < ElxApp::Application
+class StartedApp < TestApp
   def run
     puts "StartedApp run"
   end
 end
 
-class SpyConfigApp < ElxApp::Application
+class SpyConfigApp < TestApp
   def run
     puts "SpyConfigApp run"
   end
@@ -61,7 +67,7 @@ RSpec.describe ElxApp::Application do
   describe "#initialize" do
     it "raises ArgumentError for invalid options" do
       expect { described_class.new(options: "invalid") }
-        .to raise_error(ArgumentError, /options must be an ElxApp::Options instance/)
+        .to raise_error(ArgumentError, /options must be an ElxApp::BaseOptions instance/)
     end
 
     it "initializes with default config and args" do
@@ -241,7 +247,7 @@ RSpec.describe ElxApp::Application do
   describe "#load_and_log_config" do
     it "load given config file" do
       filename = File.join(tmpdir, "demo.yml")
-      app = SpyConfigApp.new
+      app = SpyConfigApp.new(auto_start: false)
       app.start(["--config-file", filename])
       expect(app.config.get("configfile")).to eq filename
     end

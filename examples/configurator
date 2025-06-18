@@ -1,0 +1,56 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require "elx_app"
+
+module ElxApp
+  # Demo showing Configurator class usage
+  class ConfiguratorApp < ElxApp::Application
+    def run
+      cfg = { "name" => ENV["USER"], "email" => nil }
+      prompter = AppConfigurator.new(cfg)
+      prompter.configure unless options.only_missing
+      prompter.configure_missing
+      puts cfg.inspect
+    end
+  end
+  #
+  # Our configurator
+  class AppConfigurator < Configurator
+    def vars_and_methods
+      {
+        "name" => :ask_name,
+        "email" => :ask_email
+      }
+    end
+
+    def ask_name(default: nil)
+      prompt.ask("What's your name?", default: default)
+    end
+
+    def ask_email(default: nil)
+      prompt.ask("What's your email?") do |q|
+        q.required true
+        q.validate :email
+      end
+    end
+  end
+  #
+  # small options class
+  class ConfiguratorOptions < BaseOptions
+    attr_reader :only_missing
+
+    def define_app_options(parser)
+      parser.on("-m", "--missings", "Prompt only for missing vars (default: al)") do
+        @only_missing = true
+      end
+    end
+  end
+end
+
+def main
+  options = ElxApp::ConfiguratorOptions.new
+  app = ElxApp::ConfiguratorApp.new(options: options)
+end
+
+main if __FILE__ == $PROGRAM_NAME

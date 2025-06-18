@@ -1,5 +1,11 @@
 ## [Unreleased]
 
+## [0.3.2] - 2025-06-18
+
+Add a simplified `BaseOptions` class
+Add a simple `Configurator` class (WIP)
+Change some `Prompt` class methods signature
+
 ## [0.3.1] - 2025-06-16
 
 Add `auto_start: true` to `Application.ensure_app`

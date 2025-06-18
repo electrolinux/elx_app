@@ -128,8 +128,10 @@ module ElxApp
   end
 
   autoload :Application, "elx_app/application"
+  autoload :BaseOptions, "elx_app/base_options"
   autoload :Cli, "elx_app/cli"
   autoload :Config, "elx_app/config"
+  autoload :Configurator, "elx_app/configurator"
   autoload :Display, "elx_app/display"
   autoload :FileSectionUpdater, "elx_app/file_section_updater"
   autoload :Generator, "elx_app/generator"
