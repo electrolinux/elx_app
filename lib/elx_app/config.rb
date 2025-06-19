@@ -37,7 +37,7 @@ module ElxApp
     end
 
     def merge_settings(settings)
-      return (settings || {}) if default_settings.empty?
+      return settings || {} if default_settings.empty?
 
       default_settings.merge(settings || {})
     end

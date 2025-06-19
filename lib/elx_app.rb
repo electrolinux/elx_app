@@ -26,16 +26,26 @@ module ElxApp
   class InvalidKeyError < Error; end
 
   # Raised when the application needs to exit with a specific status code.
-  # rubocop:disable Lint/MissingSuper
+  # This exception carries exit information but doesn't immediately exit,
+  # allowing proper exception handling and testing.
   class ExitError < Error
+    attr_reader :status_code
+
     # @param status_code [Integer] The exit status code (default: 1)
     # @param message [String, nil] Exit status message
     def initialize(status_code = 1, message = nil)
-      Rainbow(message).red.bright if status_code && message
-      exit status_code
+      @status_code = status_code
+      super(message)
+    end
+
+    # Display the error message in red if a message is present
+    # @return [String, nil] The formatted message or nil
+    def formatted_message
+      return nil unless message
+
+      Rainbow(message).red.bright
     end
   end
-  # rubocop:enable Lint/MissingSuper
 
   # Base class for path-related errors
   class PathError < Error
@@ -114,7 +124,9 @@ module ElxApp
   def self.app_quit(status_code: 0, message: nil)
     return quit_message(message) if skip_exit
 
-    raise ExitError, status_code, message
+    error = ExitError.new(status_code, message)
+    warn(error.formatted_message) if error.formatted_message
+    exit(error.status_code)
   end
 
   # Checks if the application should skip exiting (e.g., in tests or console).

@@ -17,7 +17,7 @@ module ElxApp
     # A hash of vars and methods to fill them (must be implemented by subclasses)
     # @return [Hash]
     # @raise [NotImplementedError] If not overridden
-    # @example 
+    # @example
     # {
     #   "name"   => :ask_name,
     #   "email"  => :ask_email
@@ -39,6 +39,7 @@ module ElxApp
       vars_and_methods.each do |entry, method|
         value = config.fetch(entry, nil)
         next unless value.nil? || value.empty?
+
         config_merge!(entry, send(method))
       end
     end

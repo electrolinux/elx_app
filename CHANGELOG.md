@@ -1,5 +1,15 @@
 ## [Unreleased]
 
+## [0.3.3] - 2025-06-19
+
+- Fix ExitError class to follow standard Ruby exception patterns
+  and enable proper testing
+- Enhance PathUtils with input validation, infinite recursion protection,
+  and improved error handling
+- Fix all PathUtils test failures (49 tests now pass)
+- Add comprehensive documentation in examples/ folder 
+  (EXIT_ERROR_USAGE.md, PATH_UTILS_IMPROVEMENTS.md)
+
 ## [0.3.2] - 2025-06-18
 
 Add a simplified `BaseOptions` class

@@ -12,71 +12,125 @@ module ElxApp
     # Checks if a path is readable
     # @param path [String] The path to check
     # @return [Boolean] True if the path is readable, false otherwise
-    # @raise [Error] If the path is nil
+    # @raise [Error] If the path is nil, empty, or contains invalid characters
     def path_readable?(path)
-      raise Error, "Invalid path (nil) given to '#{__method__}'" if path.nil?
+      validate_path_input(path, __method__)
 
-      Dir.exist?(path) && File.readable?(path)
+      begin
+        normalized_path = File.expand_path(path)
+        Dir.exist?(normalized_path) && File.readable?(normalized_path)
+      rescue ArgumentError => e
+        raise Error, "Invalid path format: #{e.message}"
+      end
     end
 
     # Checks if a path is writable, recursively checking parent directories
     # @param path [String] The path to check
+    # @param visited [Set] Internal parameter to track visited paths (prevents infinite recursion)
     # @return [Boolean] True if the path is writable, false otherwise
-    # @raise [Error] If the path is nil
-    def path_writable?(path)
+    # @raise [Error] If the path is nil, empty, or contains invalid characters
+    # @raise [ArgumentError] If maximum recursion depth is exceeded
+    def path_writable?(path, visited = Set.new)
+      # Input validation
       raise Error, "Invalid path (nil) given to '#{__method__}'" if path.nil?
+      raise Error, "Invalid path (empty) given to '#{__method__}'" if path.empty?
+      raise Error, "Invalid path (contains null bytes) given to '#{__method__}'" if path.include?("\0")
 
-      return true if Dir.exist?(path) && File.writable?(path)
-      return false if path == "/"
+      # Normalize the path to handle relative paths and resolve symlinks safely
+      begin
+        normalized_path = File.expand_path(path)
+      rescue ArgumentError => e
+        raise Error, "Invalid path format: #{e.message}"
+      end
 
-      path_writable?(File.dirname(path))
+      # Prevent infinite recursion by tracking visited paths
+      if visited.include?(normalized_path)
+        raise Error, "Infinite recursion detected in path resolution for: #{normalized_path}"
+      end
+
+      # Limit recursion depth as additional safety measure
+      raise Error, "Recursion depth limit exceeded while checking path: #{normalized_path}" if visited.size > 100
+
+      visited.add(normalized_path)
+
+      # Check if current path exists and is writable
+      return true if Dir.exist?(normalized_path) && File.writable?(normalized_path)
+
+      # Get parent directory
+      parent_path = File.dirname(normalized_path)
+
+      # Stop recursion at filesystem root or when parent equals current path
+      # This handles both Unix ("/") and Windows ("C:\") root directories
+      return false if parent_path == normalized_path || is_filesystem_root?(parent_path)
+
+      # Recursively check parent directory
+      path_writable?(parent_path, visited)
     end
 
     # Ensures a file path is writable, creating parent directories if needed
     # @param file [String] The file path to ensure
     # @return [String] The file path
-    # @raise [Error] If the file path is nil
+    # @raise [Error] If the file path is nil, empty, or contains invalid characters
     # @raise [PathNotWritableError] If the parent directory is not writable
     def ensure_writable_file(file)
-      raise Error, "Invalid file path (nil) given to '#{__method__}'" if file.nil?
+      validate_path_input(file, "file path")
 
-      return file if File.exist?(file) && File.writable?(file)
+      begin
+        normalized_file = File.expand_path(file)
+      rescue ArgumentError => e
+        raise Error, "Invalid file path format: #{e.message}"
+      end
 
-      FileUtils.mkdir_p(File.dirname(file))
-      raise PathNotWritableError, File.dirname(file) unless File.writable?(File.dirname(file))
+      return normalized_file if File.exist?(normalized_file) && File.writable?(normalized_file)
 
-      file
+      parent_dir = File.dirname(normalized_file)
+      FileUtils.mkdir_p(parent_dir)
+      raise PathNotWritableError, parent_dir unless File.writable?(parent_dir)
+
+      normalized_file
     end
 
     # Ensures a path is writable, creating it if needed
     # @param path [String] The path to ensure
     # @return [String] The path
-    # @raise [Error] If the path is nil
+    # @raise [Error] If the path is nil, empty, or contains invalid characters
     # @raise [PathNotWritableError] If the path is not writable
     def ensure_writable_path(path)
-      raise Error, "Invalid path (nil) given to '#{__method__}'" if path.nil?
+      validate_path_input(path, __method__)
 
-      FileUtils.mkdir_p(path)
+      begin
+        normalized_path = File.expand_path(path)
+      rescue ArgumentError => e
+        raise Error, "Invalid path format: #{e.message}"
+      end
+
+      FileUtils.mkdir_p(normalized_path)
       # previous call won't raise for "/root", even if your not root !
-      raise PathNotWritableError, path unless File.writable?(path)
+      raise PathNotWritableError, normalized_path unless File.writable?(normalized_path)
 
-      path
+      normalized_path
     rescue Errno::EACCES
-      raise PathNotWritableError, path
+      raise PathNotWritableError, normalized_path
     end
 
     # Ensures a path is readable, creating it if needed and writable
     # @param path [String] The path to ensure
     # @return [String] The path
-    # @raise [Error] If the path is nil
+    # @raise [Error] If the path is nil, empty, or contains invalid characters
     # @raise [PathNotReadableError] If the path is not readable
     def ensure_readable_path(path)
-      raise Error, "Invalid path (nil) given to '#{__method__}'" if path.nil?
+      validate_path_input(path, __method__)
 
-      ensure_writable_path(path) unless Dir.exist?(path)
-      raise PathNotReadableError, path unless File.readable?(path)
+      begin
+        normalized_path = File.expand_path(path)
+      rescue ArgumentError => e
+        raise Error, "Invalid path format: #{e.message}"
+      end
 
-      path
+      ensure_writable_path(normalized_path) unless Dir.exist?(normalized_path)
+      raise PathNotReadableError, normalized_path unless File.readable?(normalized_path)
+
+      normalized_path
     end
 
     # Checks if the BASE_PATH environment variable is set and readable
@@ -113,6 +167,30 @@ module ElxApp
       return "/var/log/#{app_name}" if Process.uid.zero?
 
       File.join(Dir.home, "log/#{app_name}")
+    end
+
+    private
+
+    # Validates path input for common issues
+    # @param path [String] The path to validate
+    # @param context [String] The context for error messages
+    # @raise [Error] If the path is invalid
+    def validate_path_input(path, context = "path")
+      raise Error, "Invalid #{context}: #{context} cannot be nil" if path.nil?
+      raise Error, "Invalid #{context}: #{context} cannot be empty" if path.respond_to?(:empty?) && path.empty?
+      raise Error, "Invalid #{context}: #{context} must be a string" unless path.is_a?(String)
+      raise Error, "Invalid #{context}: #{context} cannot contain null bytes" if path.include?("\0")
+    end
+
+    # Checks if a path represents a filesystem root
+    # @param path [String] The path to check
+    # @return [Boolean] True if the path is a filesystem root
+    def is_filesystem_root?(path)
+      return true if path == "/" # Unix root
+      return true if path.match?(/^[A-Za-z]:\\?$/) # Windows root (C:\ or C:)
+      return true if path == "\\" # Windows UNC root
+
+      false
     end
   end
 end

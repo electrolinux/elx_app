@@ -113,7 +113,15 @@ RSpec.describe ElxApp::PathUtils do
   describe "#config_path" do
     context "when env BASE_PATH exist" do
       it "return the defined ENV['BASE_PATH']" do
-        env_path = ENV.fetch("BASE_PATH")
+        env_path = "/custom/base/path"
+        allow(ENV).to receive(:key?).and_call_original
+        allow(ENV).to receive(:key?).with("BASE_PATH").and_return(true)
+        allow(ENV).to receive(:[]).and_call_original
+        allow(ENV).to receive(:[]).with("BASE_PATH").and_return(env_path)
+        allow(ENV).to receive(:fetch).and_call_original
+        allow(ENV).to receive(:fetch).with("BASE_PATH", nil).and_return(env_path)
+        allow(File).to receive(:readable?).and_call_original
+        allow(File).to receive(:readable?).with(env_path).and_return(true)
         expect(instance.config_path("spec")).to include(env_path)
       end
     end
@@ -130,7 +138,15 @@ RSpec.describe ElxApp::PathUtils do
   describe "#log_path" do
     context "when ENV['LOG_PATH'] exist" do
       it "return the defined ENV['LOG_PATH']" do
-        env_path = ENV.fetch("LOG_PATH")
+        env_path = "/custom/log/path"
+        allow(ENV).to receive(:key?).and_call_original
+        allow(ENV).to receive(:key?).with("LOG_PATH").and_return(true)
+        allow(ENV).to receive(:[]).and_call_original
+        allow(ENV).to receive(:[]).with("LOG_PATH").and_return(env_path)
+        allow(ENV).to receive(:fetch).and_call_original
+        allow(ENV).to receive(:fetch).with("LOG_PATH", nil).and_return(env_path)
+        allow(File).to receive(:writable?).and_call_original
+        allow(File).to receive(:writable?).with(env_path).and_return(true)
         expect(instance.log_path("spec")).to include(env_path)
       end
     end

@@ -7,13 +7,14 @@ module ElxApp
   # Demo showing Configurator class usage
   class ConfiguratorApp < ElxApp::Application
     def run
-      cfg = { "name" => ENV["USER"], "email" => nil }
+      cfg = { "name" => ENV.fetch("USER", nil), "email" => nil }
       prompter = AppConfigurator.new(cfg)
       prompter.configure unless options.only_missing
       prompter.configure_missing
       puts cfg.inspect
     end
   end
+
   #
   # Our configurator
   class AppConfigurator < Configurator
@@ -35,6 +36,7 @@ module ElxApp
       end
     end
   end
+
   #
   # small options class
   class ConfiguratorOptions < BaseOptions
@@ -50,7 +52,7 @@ end
 
 def main
   options = ElxApp::ConfiguratorOptions.new
-  app = ElxApp::ConfiguratorApp.new(options: options)
+  ElxApp::ConfiguratorApp.new(options: options)
 end
 
 main if __FILE__ == $PROGRAM_NAME

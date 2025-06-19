@@ -30,10 +30,10 @@ module ElxApp
 
     def init_colors
       {
-        START    => :red,
-        COMMENT  => :gray,
-        KEY      => :orange,
-        VALUE    => :green,
+        START => :red,
+        COMMENT => :gray,
+        KEY => :orange,
+        VALUE => :green,
         NO_MATCH => :red
       }
     end
@@ -117,7 +117,7 @@ module ElxApp
     def ensure_valid_yaml(raw)
       raise ArgumentError, "Missing content" if raw.nil? || raw.empty?
 
-      yaml = YAML.safe_load(raw)
+      YAML.safe_load(raw)
     rescue Psych::SyntaxError => e
       raise ArgumentError, "Invalid YAML: #{e.message}"
     end

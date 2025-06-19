@@ -25,7 +25,7 @@ RSpec.describe ElxApp::YamlShow do
       $stdout = STDOUT
     end
 
-    clean_output = output.string.gsub(/\e\[[\d;]*m/, '') # Remove ANSI escape codes
+    clean_output = output.string.gsub(/\e\[[\d;]*m/, "") # Remove ANSI escape codes
     expect(clean_output).to match(/simple:.*Simple string/)
   end
 end

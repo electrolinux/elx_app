@@ -21,8 +21,8 @@ def create_config(path)
 end
 
 class TestApp < ElxApp::Application
-  def options_class
-    ElxApp::Options
+  def default_options
+    ElxApp::Options.new
   end
 end
 
@@ -78,6 +78,13 @@ RSpec.describe ElxApp::Application do
     it "does not call start when auto_start is false" do
       expect(app).not_to receive(:start)
       described_class.new(options: options, auto_start: false)
+    end
+  end
+
+  describe "#options_class" do
+    it "use BaseOptions class by default" do
+      app = described_class.new(auto_start: false)
+      expect(app.options).to be_a(ElxApp::BaseOptions)
     end
   end
 
