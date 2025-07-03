@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+## [0.3.4] - 2025-07-03
+
+- Improve Configurator to allow more than String value
+
 ## [0.3.3] - 2025-06-19
 
 - Fix ExitError class to follow standard Ruby exception patterns

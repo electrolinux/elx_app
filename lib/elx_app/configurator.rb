@@ -38,10 +38,22 @@ module ElxApp
     def configure_missing
       vars_and_methods.each do |entry, method|
         value = config.fetch(entry, nil)
-        next unless value.nil? || value.empty?
+        next unless value_missing?(value)
 
         config_merge!(entry, send(method))
       end
+    end
+
+    private
+
+    # Check if a value is considered missing
+    # @param value [Object] The value to check
+    # @return [Boolean] True if the value is missing or empty
+    def value_missing?(value)
+      return true if value.nil?
+      return value.empty? if value.respond_to?(:empty?)
+      
+      false
     end
 
     def config_merge!(entry, value)
