@@ -42,6 +42,7 @@ module ElxApp
     # @return [String, nil] The formatted message or nil
     def formatted_message
       return nil unless message
+      return nil if message == self.class.name
 
       Rainbow(message).red.bright
     end
