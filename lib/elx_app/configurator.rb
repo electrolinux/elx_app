@@ -52,7 +52,7 @@ module ElxApp
     def value_missing?(value)
       return true if value.nil?
       return value.empty? if value.respond_to?(:empty?)
-      
+
       false
     end
 

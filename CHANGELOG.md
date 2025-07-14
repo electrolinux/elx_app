@@ -1,5 +1,10 @@
 ## [Unreleased]
 
+## [0.3.9] - 2025-07-14
+
+Cleanup after fix in ConfigLoader :)
+Cleanup Rakefile
+
 ## [0.3.8] - 2025-07-14
 
 Fix some nasty ConfigLoader bugs
