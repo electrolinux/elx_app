@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+## [0.3.8] - 2025-07-14
+
+Fix some nasty ConfigLoader bugs
+
 ## [0.3.7] - 2025-07-14
 
 Improve ConfigLoader.add_loader_from_builder

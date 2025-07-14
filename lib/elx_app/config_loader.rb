@@ -89,7 +89,7 @@ module ElxApp
       end
 
       full_key = prefix.empty? ? key.to_s : "#{prefix}.#{key}"
-      loader = @loaders.key?(full_path) ? @loaders[full_path] : Config.from_file(full_path)
+      loader = @loaders.key?(full_key) ? @loaders[full_key] : Config.from_file(full_path)
       # ensure loader has specified key
       raise LoaderKeyNotFoundError, "Loader file '#{full_path}' miss a '#{key}' key" unless loader.key?(key)
 
@@ -135,13 +135,14 @@ module ElxApp
           overwrite_builder_key_value(full_key, loader, new_settings)
           next
         end
-        file_path = loader.get("path")
+        file_path = loader.get("configfile")
         unless loaders_written.key?(file_path)
           write_loader_from_key(loader, full_key)
           loaders_written[file_path] = loader
         end
         overwrite_loader_key_value(full_key, loader, new_settings)
       end
+      puts Rainbow("** loaders written: #{loaders_written.keys}").red
     end
 
     # Overwrites a loader key value in the settings
@@ -149,9 +150,13 @@ module ElxApp
     # @param loader [String] The loader configuration
     # @param new_settings [Hash] The settings to update
     # @return [void]
+    #
+    # Note: the path value for the loader is relative to
+    # the configfile dirname
     def overwrite_loader_key_value(full_key, loader, new_settings)
-      cfg_file    = loader.get("configfile")
-      value_file  = cfg_file.gsub("#{get("path")}/", "file:")
+      loader_file = loader.get("configfile")
+      cfg_path    = File.dirname(get("configfile"))
+      value_file  = loader_file.gsub("#{cfg_path}/", "file:")
       update_loader_key(full_key, value_file, new_settings)
     end
 
