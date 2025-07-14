@@ -1,5 +1,17 @@
 ## [Unreleased]
 
+## [0.3.7] - 2025-07-14
+
+Improve ConfigLoader.add_loader_from_builder
+
+## [0.3.6] - 2025-07-12
+
+Second attempt to push to gemstash
+
+## [0.3.5] - 2025-07-12
+
+Fix annoying error message in application help page
+
 ## [0.3.4] - 2025-07-03
 
 - Improve Configurator to allow more than String value

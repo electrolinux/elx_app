@@ -51,15 +51,24 @@ module ElxApp
     # @param hash [Hash] The configuration hash to process
     # @param prefix [String] The key prefix for nested keys (default: "")
     # @return [void]
+    # @raise [Error] If configfile is not defined in settings when loaders are needed
     def resolve_loaders(hash, prefix = "")
       hash.each do |key, value|
         full_key = prefix.empty? ? key.to_s : "#{prefix}.#{key}"
         if loader_or_builder?(value)
+          # Require configfile to be present when we need to add loaders
+          unless settings["configfile"]
+            raise Error, "settings['configfile'] must be defined when using loaders"
+          end
+          
+          # Always derive path from configfile location
+          config_dir = File.dirname(settings["configfile"])
+          
           if file_builder?(value)
-            add_loader_from_builder(key, value, prefix)
+            add_loader_from_builder(key, value, prefix, config_dir)
           else
             path = value.sub(FILE_LOADER_PREFIX, "")
-            full_path = File.join(settings["path"] || Dir.pwd, path)
+            full_path = File.join(config_dir, path)
             add_loader(key, full_path, prefix)
           end
         elsif value.is_a?(Hash)
@@ -94,13 +103,18 @@ module ElxApp
     # @param key [String] The configuration key
     # @param value [String] The builder specification (e.g., "builder:sites.yml:sites/*.yml")
     # @param prefix [String] The key prefix (default: "")
+    # @param config_dir [String] The directory where the config file is located
     # @return [void]
-    def add_loader_from_builder(key, value, prefix = "")
+    def add_loader_from_builder(key, value, prefix = "", config_dir = nil)
       specs = value.sub(FILE_BUILDER_PREFIX, "")
       file, glob = specs.split(":")
       glob ||= "**/*.yml"
       full_key = prefix.empty? ? key.to_s : "#{prefix}.#{key}"
-      full_path = File.join(settings["path"] || Dir.pwd, file)
+      
+      # Use config_dir if provided, otherwise fall back to old behavior for backward compatibility
+      base_dir = config_dir || settings["path"] || Dir.pwd
+      full_path = File.join(base_dir, file)
+      
       ConfigBuilder.new(name: full_key, filename: full_path, glob: glob)
       add_loader(key, full_path, prefix)
       return if @builders.key?(full_key)
