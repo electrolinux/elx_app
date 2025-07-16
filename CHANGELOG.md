@@ -1,5 +1,10 @@
 ## [Unreleased]
 
+## [0.3.10] - 2025-07-16
+
+Added rbenv support to ensure_root_app method
+Improved `bundle exec` usage detection
+
 ## [0.3.9] - 2025-07-14
 
 Cleanup after fix in ConfigLoader :)

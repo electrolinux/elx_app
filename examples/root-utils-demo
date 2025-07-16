@@ -1,0 +1,45 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Demo script showing how to use the RootUtils module
+# This script demonstrates automatic privilege escalation using sudo
+
+require 'rainbow'
+
+require "elx_app"
+
+##
+# Example application that requires root privileges
+#
+class MyRootApp < ElxApp::Application
+  include ElxApp::RootUtils
+  
+  def initialize(options: nil, logger: nil, config: nil, auto_start: true)
+    puts Rainbow("MyRootApp initialized successfully!").green
+    puts "Running as UID: #{Process.uid}"
+    puts "Running as user: #{ENV['USER'] || 'unknown'}"
+    
+    super
+  end
+  
+  def run
+    puts Rainbow("\n=== MyRootApp Started ===").cyan
+    
+    # Simulate some root-only operations
+    puts "Performing root-only operations..."
+    puts "✓ Checking system configuration"
+    puts "✓ Accessing privileged resources"
+    puts "✓ Managing system services"
+    
+    puts Rainbow("\n=== Application completed successfully! ===").green
+  end
+end
+
+def main
+  MyRootApp.ensure_root_app
+rescue StandardError => e
+  puts Rainbow(e.message).red.bright
+  exit 1
+end
+
+main if $PROGRAM_NAME == __FILE__
