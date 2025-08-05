@@ -1,6 +1,8 @@
 #!/usr/bin/env ruby
 # frozen_string_literal: true
 
+# Copyright (c) 2025, didier Belot :)
+
 # Example demonstrating the usage of ElxApp::ExitError
 # This file shows various ways to use the ExitError class
 

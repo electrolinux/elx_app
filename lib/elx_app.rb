@@ -146,6 +146,7 @@ module ElxApp
   autoload :Config, "elx_app/config"
   autoload :Configurator, "elx_app/configurator"
   autoload :Display, "elx_app/display"
+  autoload :FileDataReader, "elx_app/file_data_reader"
   autoload :FileSectionUpdater, "elx_app/file_section_updater"
   autoload :Generator, "elx_app/generator"
   autoload :Log, "elx_app/log"

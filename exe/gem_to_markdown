@@ -1,6 +1,8 @@
 #!/usr/bin/env ruby
 # frozen_string_literal: true
 
+# Copyright (c) 2025, didier Belot :)
+
 require "rainbow"
 require "stringio"
 require "elx_app"
@@ -39,8 +41,9 @@ module ElxApp
 
     def share_gem
       Dir.chdir(@gem_path) do
+        files = ["#{gemname}.gemspec", "Gemfile", "Rakefile"]
         data = StringIO.new
-        data << files_to_markdown(%w[#{gemname}.gemspec Gemfile Rakefile])
+        data << files_to_markdown(files)
         data << share_exe
         data << share_lib
         data << share_spec

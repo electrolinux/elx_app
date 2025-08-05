@@ -1,0 +1,94 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Copyright (c) 2025, didier Belot :)
+
+require "date"
+require "rainbow"
+require "stringio"
+require "elx_app"
+
+# Options class for this app
+class Options < ElxApp::BaseOptions
+  attr_reader :section, :content, :display
+  attr_accessor :prefix
+
+  def default_usage
+    "update part of a file between tags\nUsage: #{app} [options] file_to_update"
+  end
+
+  def define_app_options(parser)
+    parser.on("-r", "--read-from CONTENT",
+              "File content to replace the defined section (required, use - for stdin)") do |content|
+      @content = content
+    end
+
+    parser.on("-s", "--section-name SECTION", 
+              "The name for the section to be replaced (required)") do |section|
+      @section = section
+    end
+
+    parser.on("-p", "--section-prefix PREFIX", 
+              "The section prefix (required, default=#)") do |prefix|
+      @prefix = prefix
+    end
+  end
+end
+
+class UpdateFileSection < ElxApp::Application
+  def parsed(app, options, args)
+    options.prefix ||= '#'
+
+    msg = "ERROR: Need a content option."
+    exit_parser(app.opt_parser, message: msg, status_code: 0) unless options.content
+    msg = "ERROR: Need a section-name option."
+    exit_parser(app.opt_parser, message: msg, status_code: 0) unless options.section
+    msg = "ERROR: Need a 'file_to_update' argument as file to be updated."
+    exit_parser(app.opt_parser, message: msg, status_code: 0) unless args.any?
+  end
+
+  def run
+    validate
+    @display = ElxApp::Display.new#(level: options.output_level)
+    from = options.content == "-" ? "from STDIN" : options.content
+    # puts Rainbow("* #{options.app} file: #{args[0]}, section: #{options.section_name}, content: #{from}")
+    content = read_content
+    updater = ElxApp::FileSectionUpdater.new(
+      file_path: args[0],
+      section: options.section,
+      prefix: options.prefix,
+      content: content
+    )
+
+    updater.update
+    @display.info("Updated section '#{options.section}' in '#{args[0]}'", color: true)
+  end
+
+  def validate
+    filepath = args[0]
+    create(filepath) unless File.exist?(filepath)
+    raise ElxApp::PathError.new(filepath, "No such file '#{filepath}'") unless File.exist?(filepath)
+  end
+
+  def create(filepath)
+    ts = DateTime.now.strftime("%Y-%m-%d %H:%M:%S")
+    File.write(filepath, "# created by #{options.app} on #{ts}\n")
+  end
+
+  def read_content
+    return File.read(options.content).split("\n") unless options.content == "-"
+
+    $stdin.read_nonblock(1024*1024).split("\n") # 1MB max
+  rescue IO::WaitReadable, EOFError
+    []
+  end
+end
+
+def main
+  options = Options.new
+  app     = UpdateFileSection.new(options: options)
+rescue StandardError => e
+  ElxApp.app_quit(status_code: 1, message: e.message)
+end
+
+main if $PROGRAM_NAME == __FILE__

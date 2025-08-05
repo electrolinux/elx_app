@@ -17,7 +17,7 @@ module ElxApp
     include Wisper::Publisher
     include PathUtils
 
-    attr_reader :options, :logger, :config
+    attr_reader :options, :logger, :config, :opt_parser
     attr_accessor :args
 
     # Creates an application instance with error handling
@@ -69,14 +69,14 @@ module ElxApp
     # @raise [OptionParser::InvalidOption] If an invalid option is provided
     # @raise [ElxApp::Error] If an application-specific error occurs
     def parse(argv)
-      opt_parser = OptionParser.new { |parser| parse_options(parser, argv) }
+      @opt_parser = OptionParser.new { |parser| parse_options(parser, argv) }
       logger&.debug("Broadcasting parsed event with args: #{@args.inspect}")
       broadcast(:parsed, self, options, @args)
       options
     rescue OptionParser::InvalidOption, ArgumentError => e
-      exit_parser(opt_parser, message: e.message, status_code: 1)
+      exit_parser(@opt_parser, message: e.message, status_code: 1)
     rescue StandardError => e
-      exit_parser(opt_parser, message: e.message)
+      exit_parser(@opt_parser, message: e.message)
       options
     end
 
@@ -100,6 +100,7 @@ module ElxApp
     # @return [void]
     # @raise [ElxApp::Error] If parsing, validation, or running fails
     def start(argv = ARGV)
+      subscribe(self) if respond_to?(:parsed)
       parse(argv)
       validate if options.is_a?(Options)
       run
@@ -153,7 +154,8 @@ module ElxApp
       puts Rainbow(message).red.bright if message
       @logger&.warn("Application quit during `parse`: #{message}") if message
       puts parser
-      ElxApp.app_quit(status_code: status_code, message: message)
+      # Don't send the already displayed message
+      ElxApp.app_quit(status_code: status_code)
     end
 
     # Returns the cached configuration

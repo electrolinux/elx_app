@@ -1,0 +1,27 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Copyright (c) 2025, didier Belot :)
+
+require "rainbow"
+require "elx_app"
+
+# show case of embeded data in a ruby script
+# 
+# 'self-data' will be put in green if this script is called directly,
+# in red otherwise (like bundle exec example/self-data)
+
+def main
+  puts Rainbow(DATA.read).green
+rescue NameError
+  puts Rainbow(ElxApp::FileDataReader.from(__FILE__)).red
+end
+
+main if __FILE__ == $PROGRAM_NAME
+
+__END__
+          _  __           _       _        
+ ___  ___| |/ _|       __| | __ _| |_ __ _ 
+/ __|/ _ \ | |_ _____ / _` |/ _` | __/ _` |
+\__ \  __/ |  _|_____| (_| | (_| | || (_| |
+|___/\___|_|_|        \__,_|\__,_|\__\__,_|

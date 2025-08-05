@@ -1,5 +1,18 @@
 ## [Unreleased]
 
+## [0.3.11] - 2025-08-05
+
+- Application changes:
+  - automatically subscribe itself if it
+    has a `parsed` method
+  - add a new :opt_parser attribute
+
+- add a Copyright comment in each files
+- add a new FileDataReader module
+
+- add a new `exe/update_file_section` app
+- add a new `example/self-data` app
+
 ## [0.3.10] - 2025-07-16
 
 Added rbenv support to ensure_root_app method
