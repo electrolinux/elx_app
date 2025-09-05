@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+## [0.3.12] - 2025-09-05
+
+Don't install any executable
+
 ## [0.3.11] - 2025-08-05
 
 - Application changes:

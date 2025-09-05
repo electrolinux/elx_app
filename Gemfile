@@ -5,7 +5,6 @@ source "https://rubygems.org"
 # Specify your gem's dependencies in elx_app.gemspec
 gemspec
 
-gem "open3", "~> 0.2.0"
 gem "pry", "~> 0.15.2"
 gem "rake", "~> 13.2.1"
 gem "rspec", "~> 3.13.0"
