@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+## [0.3.13] - 2025-09-06
+
+Integrate text_files.rb from devtools
+
 ## [0.3.12] - 2025-09-05
 
 Don't install any executable

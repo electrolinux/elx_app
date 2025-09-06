@@ -117,6 +117,34 @@ module ElxApp
     end
   end
 
+  # Missing `file` command error
+  class FileCommandError < Error
+    def initialize(msg = "The 'file' command is required but not found")
+      super
+    end
+  end
+
+  # No matching text files found
+  class NoTextFilesError < Error
+    attr_reader :patterns
+
+    def initialize(patterns, msg = nil)
+      @patterns = patterns
+      msg ||= "Patterns [#{patterns.join(',')}] don't yield any text file"
+      super(msg)
+    end
+  end
+
+  # No Gemfile found
+  class NoGemfileError < Error; end
+
+  # Create a silent logger that discards all output
+  #
+  # @return [Logger] A logger that outputs to /dev/null
+  def self.create_silent_logger
+    Logger.new("/dev/null")
+  end
+
   # Signals the application to exit with a specific status code.
   # @param status_code [Integer] The exit status code (default: 1)
   # @param message [String, nil] Optional exit message
@@ -154,5 +182,6 @@ module ElxApp
   autoload :Options, "elx_app/options"
   autoload :PathUtils, "elx_app/path_utils"
   autoload :RootUtils, "elx_app/root_utils"
+  autoload :TextFiles, "elx_app/text_files"
   autoload :YamlShow, "elx_app/yaml_show"
 end
