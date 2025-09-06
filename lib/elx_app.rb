@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require "logger"
 require "rainbow"
 
 require_relative "elx_app/version"
