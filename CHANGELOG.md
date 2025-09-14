@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+## [0.3.17] - 2025-06-14
+
+Fix Generator again (third fix)
+
 ## [0.3.16] - 2025-06-14
 
 Fix Generator (2 times)
