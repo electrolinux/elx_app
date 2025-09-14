@@ -29,6 +29,7 @@ RSpec.describe ElxApp::Generator do
   let(:tmpdir) { Dir.mktmpdir }
   let(:config) { ElxApp::Config.new({ "foo" => { "bar" => "baz" }, "path" => tmpdir, "configfile" => "test.yml" }) }
   let(:template_file) { File.join(tmpdir, "test.mustache") }
+  let(:partials_dir) { File.join(tmpdir, "partials") }
 
   before do
     File.write(template_file, "Hello, {{foo.bar}} from {{path}}")
@@ -53,6 +54,23 @@ RSpec.describe ElxApp::Generator do
       expect { described_class.new(template_file: "/nonexistent.mustache", config: config) }
         .to raise_error(ElxApp::FileNotFoundError, /nonexistent.mustache/)
     end
+
+    it "accepts partials_path parameter" do
+      generator = described_class.new(template_file: template_file, config: config, partials_path: "/custom/partials")
+      expect(generator.partials_path).to be_nil # path doesn't exist
+    end
+
+    it "sets partials_path when directory exists" do
+      FileUtils.mkdir_p(partials_dir)
+      generator = described_class.new(template_file: template_file, config: config, partials_path: partials_dir)
+      expect(generator.partials_path).to eq(partials_dir)
+    end
+
+    it "auto-detects partials subfolder" do
+      FileUtils.mkdir_p(partials_dir)
+      generator = described_class.new(template_file: template_file, config: config)
+      expect(generator.partials_path).to eq(partials_dir)
+    end
   end
 
   describe "#render" do
@@ -75,6 +93,81 @@ RSpec.describe ElxApp::Generator do
 
       it "update the template via :after_render event" do
         expect(ev_gen.render).to match(/Decorated render: /)
+      end
+    end
+  end
+
+  describe "partials functionality" do
+    let(:template_with_partial) { File.join(tmpdir, "main.mustache") }
+    let(:partial_content) { "Partial content: {{name}}" }
+    let(:partial_file) { File.join(partials_dir, "header.mustache") }
+    let(:config_with_name) { ElxApp::Config.new({ "name" => "Test User", "title" => "Welcome" }) }
+
+    before do
+      FileUtils.mkdir_p(partials_dir)
+      File.write(partial_file, partial_content)
+      File.write(template_with_partial, "{{title}}\n{{>header}}")
+    end
+
+    context "with default partials directory" do
+      it "renders template with partials from partials subfolder" do
+        generator = described_class.new(template_file: template_with_partial, config: config_with_name)
+        result = generator.render
+        expect(result).to eq("Welcome\nPartial content: Test User")
+      end
+    end
+
+    context "with custom partials path" do
+      let(:custom_partials_dir) { File.join(tmpdir, "custom_partials") }
+      let(:custom_partial_file) { File.join(custom_partials_dir, "header.mustache") }
+      let(:custom_partial_content) { "Custom partial: {{name}}" }
+
+      before do
+        FileUtils.mkdir_p(custom_partials_dir)
+        File.write(custom_partial_file, custom_partial_content)
+      end
+
+      it "renders template with partials from custom path" do
+        generator = described_class.new(
+          template_file: template_with_partial,
+          config: config_with_name,
+          partials_path: custom_partials_dir
+        )
+        result = generator.render
+        expect(result).to eq("Welcome\nCustom partial: Test User")
+      end
+    end
+
+    context "when partial file doesn't exist" do
+      let(:template_with_missing_partial) { File.join(tmpdir, "missing.mustache") }
+
+      before do
+        File.write(template_with_missing_partial, "{{title}}\n{{>nonexistent}}")
+      end
+
+      it "falls back to default Mustache behavior" do
+        generator = described_class.new(template_file: template_with_missing_partial, config: config_with_name)
+        result = generator.render
+        expect(result).to eq("Welcome\n")
+      end
+    end
+
+    context "when no partials directory exists" do
+      let(:clean_tmpdir) { Dir.mktmpdir }
+      let(:template_without_partials_dir) { File.join(clean_tmpdir, "no_partials.mustache") }
+
+      before do
+        File.write(template_without_partials_dir, "{{title}}\n{{>header}}")
+      end
+
+      after do
+        FileUtils.rm_rf(clean_tmpdir)
+      end
+
+      it "falls back to default Mustache behavior" do
+        generator = described_class.new(template_file: template_without_partials_dir, config: config_with_name)
+        result = generator.render
+        expect(result).to eq("Welcome\n")
       end
     end
   end

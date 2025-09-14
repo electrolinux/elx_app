@@ -1,5 +1,12 @@
 ## [Unreleased]
 
+## [0.3.14] - 2025-09-14
+
+New feature to allow mustache Generator to use partials templates
+- partial path can be automatically detected if named `partials`
+- custom partials path can be ser using the `partials_path`
+  parameter when creating a new Generator
+
 ## [0.3.13] - 2025-09-06
 
 Integrate text_files.rb from devtools
