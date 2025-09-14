@@ -2,7 +2,7 @@
 
 ## [0.3.16] - 2025-06-14
 
-Fix Generator
+Fix Generator (2 times)
 
 ## [0.3.15] - 2025-09-14
 

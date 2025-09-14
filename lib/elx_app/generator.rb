@@ -39,7 +39,8 @@ module ElxApp
       if event.fetch(:rendered).nil?
         view = TemplateView.new(@partials_path)
         view.context.merge!(config.settings)
-        rendered = view.render(template)
+        view.template = template
+        rendered = view.render
       else
         rendered = event.fetch(:rendered)
       end
