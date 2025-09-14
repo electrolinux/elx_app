@@ -183,6 +183,7 @@ module ElxApp
   autoload :Options, "elx_app/options"
   autoload :PathUtils, "elx_app/path_utils"
   autoload :RootUtils, "elx_app/root_utils"
+  autoload :TemplateView, "elx_app/template_view"
   autoload :TextFiles, "elx_app/text_files"
   autoload :YamlShow, "elx_app/yaml_show"
 end
