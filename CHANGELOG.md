@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+## [0.3.16] - 2025-06-14
+
+Fix Generator
+
 ## [0.3.15] - 2025-09-14
 
 - move TemplateView to its own file

@@ -1,7 +1,7 @@
 PATH
   remote: .
   specs:
-    elx_app (0.3.15)
+    elx_app (0.3.16)
       dotenv (~> 3.1.8)
       mustache (~> 1.1)
       rainbow (~> 3.1.1)
