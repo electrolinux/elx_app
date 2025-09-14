@@ -1,5 +1,10 @@
 ## [Unreleased]
 
+## [0.3.15] - 2025-09-14
+
+- move TemplateView to its own file
+- add /hooks file to update redmine
+
 ## [0.3.14] - 2025-09-14
 
 New feature to allow mustache Generator to use partials templates
