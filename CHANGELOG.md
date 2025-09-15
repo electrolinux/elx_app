@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+## [0.3.18] - 2025-09-15
+
+Fix TemplateView
+
 ## [0.3.17] - 2025-06-14
 
 Fix Generator again (third fix)

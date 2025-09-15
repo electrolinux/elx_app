@@ -12,7 +12,7 @@ module ElxApp
     attr_accessor :partials_path
 
     def initialize(partials_path = nil)
-      super()
+      super
       @partials_path = partials_path
     end
 
@@ -23,6 +23,22 @@ module ElxApp
       return super(name) unless File.exist?(partial_file) && File.readable?(partial_file)
 
       File.read(partial_file)
+    end
+
+    def []=(key, value)
+      define_singleton_method(key.to_sym) { value }
+    end
+
+    def method_missing(method, *args, &block)
+      if @config && @config.respond_to?(method)
+        @config.send(method, *args, &block)
+      else
+        super
+      end
+    end
+
+    def respond_to_missing?(method, include_private = false)
+      (@config && @config.respond_to?(method, include_private)) || super
     end
   end
 end

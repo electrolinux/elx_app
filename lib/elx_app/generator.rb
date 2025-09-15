@@ -3,8 +3,7 @@
 require "mustache"
 require "wisper"
 
-require "elx_app/config"
-require "elx_app/path_utils"
+require "elx_app"
 
 # Template generator for CLI applications
 #
@@ -33,14 +32,14 @@ module ElxApp
     # Renders the template with the configuration data
     # @return [String] Rendered template output
     def render
-      event = { template: template, config: config, rendered: nil }
+      event = { template: @template, config: config, rendered: nil }
       broadcast(:before_render, event)
       
       if event.fetch(:rendered).nil?
-        view = TemplateView.new(@partials_path)
+        view = TemplateView.new(partials_path)
+        view.instance_variable_set(:@config, config)
         config.settings.each { |k, v| view[k] = v }
-        view.template = template
-        rendered = view.render
+        rendered = view.render(@template)
       else
         rendered = event.fetch(:rendered)
       end
