@@ -16,7 +16,7 @@ module ElxApp
     include ConfigLoader
     include ConfigKeyNavigation
 
-    attr_reader :settings, :loaders, :builders
+    attr_reader :settings, :loaders, :builders, :readers
 
     VAR_CONFIGFILE = "configfile"
 
@@ -33,6 +33,7 @@ module ElxApp
       # @settings = settings
       @loaders  = {}
       @builders = {}
+      @readers  = {}
       resolve_loaders(@settings)
     end
 
@@ -108,6 +109,7 @@ module ElxApp
       begin
         new_settings = settings.dup
         write_loaders(new_settings)
+        write_readers(new_settings)
         File.write(settings[VAR_CONFIGFILE], YAML.dump(new_settings))
       rescue Errno::EACCES => e
         raise "Cannot write to config file '#{settings[VAR_CONFIGFILE]}': #{e.message}"

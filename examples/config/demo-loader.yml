@@ -1,0 +1,10 @@
+---
+path: example/config
+configfile: examples/config/demo-loader.yml
+ex_loader:
+  some_key: value in ex_loader...
+  some_array:
+  - key: first key
+    value: first value
+  - key: second key
+    value: second value

@@ -1,0 +1,6 @@
+---
+path: examples/config
+configfile: examples/config/demo-config.yml
+ex_loader: file:demo-loader.yml
+ex_reader: readfile:examples/config/instance.txt
+some_text: Simple text value in main configfile

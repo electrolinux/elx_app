@@ -33,6 +33,8 @@ module ElxApp
     end
 
     def navigate_and_set(keys, current, value)
+      raise InvalidKeyError, "Cannot write readonly key: '#{keys}'" if @readers.key?(keys)
+      
       last_key = keys.pop
       keys.each do |key|
         current = access_or_create_container(key, current, keys.join("."))
@@ -42,6 +44,7 @@ module ElxApp
     end
 
     def access_or_create_container(key, current, full_key)
+
       case current
       when Array
         if key.match?(/\A\d+\z/)

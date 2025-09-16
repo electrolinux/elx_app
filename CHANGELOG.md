@@ -1,5 +1,11 @@
 ## [Unreleased]
 
+## [0.3.19] - 2025-09-16
+
+Add a ElxApp::Structs modules for some simple Struct
+Add a new loader prefix in config_loaders (FILE_READER_PREFIX)
+Add a new `examples/demo-config`
+
 ## [0.3.18] - 2025-09-15
 
 Fix TemplateView

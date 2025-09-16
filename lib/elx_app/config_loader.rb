@@ -10,8 +10,12 @@ module ElxApp
   # Module to load configuration parts from other files
   #
   module ConfigLoader
+    include Structs
+
     FILE_LOADER_PREFIX  = "file:"
     FILE_BUILDER_PREFIX = "builder:"
+    FILE_READER_PREFIX  = "readfile:"
+    # TEXT_READER_PREFIX  = "readtext:"
 
     # Ensures required attributes are initialized when included
     def self.included(base)
@@ -21,6 +25,7 @@ module ElxApp
           super
           raise Error, "Missing @loaders initialization!" unless defined?(@loaders)
           raise Error, "Missing @builders initialization!" unless defined?(@builders)
+          raise Error, "Missing @readers initialization!" unless defined?(@readers)
           raise Error, "Missing @settings initialization!" unless defined?(@settings)
         end
       end
@@ -40,7 +45,21 @@ module ElxApp
       value.is_a?(String) && value.start_with?(FILE_BUILDER_PREFIX)
     end
 
-    # Checks if a value is either a file loader or builder reference
+    # Checks if a value is a file reader reference
+    # @param value [String] The value to check
+    # @return [Boolean] True if the value starts with FILE_READER_PREFIX
+    def file_reader?(value)
+      value.is_a?(String) && value.start_with?(FILE_READER_PREFIX)
+    end
+
+    # # Checks if a value is a text reader reference
+    # # @param value [String] The value to check
+    # # @return [Boolean] True if the value starts with TEXT_READER_PREFIX
+    # def text_reader?(value)
+    #   value.is_a?(String) && value.start_with?(TEXT_READER_PREFIX)
+    # end
+
+    # Checks if a value is a file loader or builder reference
     # @param value [String] The value to check
     # @return [Boolean] True if the value is a loader or builder reference
     def loader_or_builder?(value)
@@ -69,6 +88,9 @@ module ElxApp
             full_path = File.join(config_dir, path)
             add_loader(key, full_path, prefix)
           end
+        elsif file_reader?(value)
+          path = value.sub(FILE_READER_PREFIX, "")
+          add_reader(key, path, prefix)
         elsif value.is_a?(Hash)
           resolve_loaders(value, full_key)
         end
@@ -123,6 +145,20 @@ module ElxApp
       }
     end
 
+    # Adds a reader for a configuration key
+    # @param key [String] The configuration key
+    # @param full_path [String] The full path to the reader file
+    # @param prefix [String] The key prefix (default: "")
+    # @raise [ReaderFileNotFoundError] If the reader file is not found or unreadable
+    def add_reader(key, full_path, prefix = "")
+      full_key = prefix.empty? ? key.to_s : "#{prefix}.#{key}"
+      reader = @readers.key?(full_key) ? @readers[full_key] : Reader.new(full_key, full_path)
+      # replace @settings[full_key]
+      set(full_key, reader.value)
+
+      @readers[full_key] = reader unless @readers.key?(full_key)
+    end
+
     # Writes loaders back to their respective files
     # @param new_settings [Hash] The settings to write
     # @return [void]
@@ -139,6 +175,15 @@ module ElxApp
           loaders_written[file_path] = loader
         end
         overwrite_loader_key_value(full_key, loader, new_settings)
+      end
+    end
+
+    # Writes readers keys back to their original value
+    # @param new_settings [Hash] The settings to write
+    # @return [void]
+    def write_readers(new_settings)
+      @readers.each do |full_key, reader|
+        overwrite_reader_key_value(full_key, reader, new_settings)
       end
     end
 
@@ -197,6 +242,16 @@ module ElxApp
 
       loader.set(key.split(".").pop, get(key))
       loader.write
+    end
+
+    # Overwrites a reader key value in the settings
+    # @param full_key [String] The full configuration key
+    # @param reader [String] The reader configuration
+    # @param new_settings [Hash] The settings to update
+    # @return [void]
+    def overwrite_reader_key_value(full_key, reader, new_settings)
+      value_file  = "#{FILE_READER_PREFIX}#{reader.filename}"
+      update_loader_key(full_key, value_file, new_settings)
     end
   end
 end

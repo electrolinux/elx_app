@@ -1,0 +1,55 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require "elx_app"
+
+module ElxApp
+  # Demo showing basic Config class usage
+  class DemoConfigApp < ElxApp::Application
+    attr_reader :config
+
+    def run
+      @config = Config::from_file("examples/config/demo-config.yml")
+      # puts @config.inspect
+      puts Rainbow("All keys loaded from config:").yellow
+      display_settings(@config.settings)
+      # config.settings.each do |key, value|
+      #   skey = Rainbow(key).orange
+      #   svalue =  Rainbow(value).green
+      #   puts "- #{skey}: #{svalue}"
+      # end
+      if @config.get("ex_loader.other_key")
+        @config.settings["ex_loader"].delete("other_key")
+      else
+        @config.set("ex_loader.other_key", "New key added to ex_loader")
+      end
+      @config.write
+    end
+
+    def display_settings(settings, level = 0)
+      settings.each do |key, value|
+        skey = Rainbow(key).orange
+        svalue = show_value?(value) ? Rainbow(value).green : ""
+        prefix = "".rjust(level*2)
+        puts "#{prefix}- #{skey}: #{svalue}"
+        display_settings(value, level + 1) if value.is_a?(Hash)
+        display_array(value, level + 1) if value.is_a?(Array)
+      end
+    end
+
+    def display_array(list, level = 0)
+      list.each do |item|
+        return display_settings(item, level + 1) if item.is_a?(Hash)
+
+        prefix = "".rjust(level*2)
+        puts "#{prefix}- #{item}"
+      end
+    end
+
+    def show_value?(value)
+      ! (value.is_a?(Hash) || value.is_a?(Array) )
+    end
+  end
+end
+
+ElxApp::DemoConfigApp.new if __FILE__ == $PROGRAM_NAME
