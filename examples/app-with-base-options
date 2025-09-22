@@ -1,0 +1,54 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Copyright (c) 2025, didier Belot :)
+
+require "rainbow"
+require "elx_app"
+
+class Options < ElxApp::BaseOptions
+  attr_reader :mode
+
+  def initialize(app: nil, version: nil, usage: nil, banner: nil)
+    @mode = "default"
+    super
+  end
+
+  def default_usage
+    "Simple App using ElxApp::BaseOptions\nUsage: #{app} [options] <args...>"
+  end
+
+  def define_app_options(parser)
+    parser.on("-m", "--mode MODE", "Define usage mode [silent, default, interactive]") do |opt|
+      valid = %w[silent default interactive].include?(opt)
+      @mode = opt if valid
+      raise ArgumentError, "Unknown mode: #{opt}" unless valid
+    end
+  end
+end
+
+class AppDemo < ElxApp::Application
+  attr_reader :validate_called
+
+  def initialize(options: nil, logger: nil, config: nil, auto_start: true)
+    options = Options.new
+    config = ElxApp::Config::from_file("examples/config/demo-config.yml")
+    super
+  end
+
+  def validate
+    @validate_called = true
+    super
+  end
+
+  def run
+    puts Rainbow("-- validate called").cyan if @validate_called
+    puts Rainbow("running #{options.app} in '#{options.mode}' mode").cyan
+  end
+end
+
+def main
+  AppDemo.new
+end
+
+main if __FILE__ == $PROGRAM_NAME

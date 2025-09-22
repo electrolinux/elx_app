@@ -1,5 +1,12 @@
 ## [Unreleased]
 
+## [0.3.20] - 2025-09-22
+
+Allow Application to call `validate` when using BaseOptions
+Add new loader prefix in config_loaders (VARS_LOADER_PREFIX)
+Add a new VarLoader in `ElxApp::Structs`
+Add a new `examples/app-with-base-options`
+
 ## [0.3.19] - 2025-09-16
 
 Add a ElxApp::Structs modules for some simple Struct

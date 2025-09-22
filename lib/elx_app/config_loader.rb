@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require "rainbow"
 require "yaml"
 
 require "elx_app"
@@ -7,7 +8,9 @@ require "elx_app/config_builder"
 
 module ElxApp
   ##
-  # Module to load configuration parts from other files
+  # Module to load configuration parts:
+  #  - from other files
+  #  - by interpolation
   #
   module ConfigLoader
     include Structs
@@ -16,6 +19,7 @@ module ElxApp
     FILE_BUILDER_PREFIX = "builder:"
     FILE_READER_PREFIX  = "readfile:"
     # TEXT_READER_PREFIX  = "readtext:"
+    VARS_LOADER_PREFIX  = "vars:"
 
     # Ensures required attributes are initialized when included
     def self.included(base)
@@ -26,6 +30,7 @@ module ElxApp
           raise Error, "Missing @loaders initialization!" unless defined?(@loaders)
           raise Error, "Missing @builders initialization!" unless defined?(@builders)
           raise Error, "Missing @readers initialization!" unless defined?(@readers)
+          raise Error, "Missing @vars_loaders initialization!" unless defined?(@vars_loaders)
           raise Error, "Missing @settings initialization!" unless defined?(@settings)
         end
       end
@@ -52,12 +57,12 @@ module ElxApp
       value.is_a?(String) && value.start_with?(FILE_READER_PREFIX)
     end
 
-    # # Checks if a value is a text reader reference
-    # # @param value [String] The value to check
-    # # @return [Boolean] True if the value starts with TEXT_READER_PREFIX
-    # def text_reader?(value)
-    #   value.is_a?(String) && value.start_with?(TEXT_READER_PREFIX)
-    # end
+    # Checks if a value is a vars loader reference
+    # @param value [String] The value to check
+    # @return [Boolean] True if the value starts with VARS_LOADER_PREFIX
+    def vars_loader?(value)
+      value.is_a?(String) && value.start_with?(VARS_LOADER_PREFIX)
+    end
 
     # Checks if a value is a file loader or builder reference
     # @param value [String] The value to check
@@ -91,6 +96,9 @@ module ElxApp
         elsif file_reader?(value)
           path = value.sub(FILE_READER_PREFIX, "")
           add_reader(key, path, prefix)
+        elsif vars_loader?(value)
+          string_value = value.sub(VARS_LOADER_PREFIX, "")
+          add_var_loader(key, string_value, prefix)
         elsif value.is_a?(Hash)
           resolve_loaders(value, full_key)
         end
@@ -159,6 +167,20 @@ module ElxApp
       @readers[full_key] = reader unless @readers.key?(full_key)
     end
 
+    # Adds a var loader for a configuration key
+    # @param key [String] The configuration key
+    # @param value [String] The value with vars (to be interpolated)
+    # @param prefix [String] The key prefix (default: "")
+    # @raise [ConfigVarNotFoundError] If values can't be interpolated
+    def add_var_loader(key, value, prefix = "")
+      full_key = prefix.empty? ? key.to_s : "#{prefix}.#{key}"
+      var_loader = @vars_loaders.key?(full_key) ? @vars_loaders[full_key] : VarLoader.new(full_key, value, self)
+      # replace @settings[full_key]
+      set(full_key, var_loader.value)
+
+      @vars_loaders[full_key] = var_loader unless @vars_loaders.key?(full_key)
+    end
+
     # Writes loaders back to their respective files
     # @param new_settings [Hash] The settings to write
     # @return [void]
@@ -176,6 +198,7 @@ module ElxApp
         end
         overwrite_loader_key_value(full_key, loader, new_settings)
       end
+      write_vars_loaders(new_settings)
     end
 
     # Writes readers keys back to their original value
@@ -184,6 +207,15 @@ module ElxApp
     def write_readers(new_settings)
       @readers.each do |full_key, reader|
         overwrite_reader_key_value(full_key, reader, new_settings)
+      end
+    end
+
+    # Writes vars_loaders keys back to their original value
+    # @param new_settings [Hash] The settings to write
+    # @return [void]
+    def write_vars_loaders(new_settings)
+      @vars_loaders.each do |full_key, var_loader|
+        overwrite_vars_loader_key_value(full_key, var_loader, new_settings)
       end
     end
 
@@ -252,6 +284,16 @@ module ElxApp
     def overwrite_reader_key_value(full_key, reader, new_settings)
       value_file  = "#{FILE_READER_PREFIX}#{reader.filename}"
       update_loader_key(full_key, value_file, new_settings)
+    end
+
+    # Overwrites a var loader key value in the settings
+    # @param full_key [String] The full configuration key
+    # @param loader [String] The reader configuration
+    # @param new_settings [Hash] The settings to update
+    # @return [void]
+    def overwrite_vars_loader_key_value(full_key, loader, new_settings)
+      value = "#{VARS_LOADER_PREFIX}#{loader.initial_value}"
+      update_loader_key(full_key, value, new_settings)
     end
   end
 end

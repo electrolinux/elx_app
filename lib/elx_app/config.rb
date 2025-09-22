@@ -16,7 +16,7 @@ module ElxApp
     include ConfigLoader
     include ConfigKeyNavigation
 
-    attr_reader :settings, :loaders, :builders, :readers
+    attr_reader :settings, :loaders, :builders, :readers, :vars_loaders
 
     VAR_CONFIGFILE = "configfile"
 
@@ -31,9 +31,10 @@ module ElxApp
       # @settings = defaults&.merge(settings) || {}
       # @settings = defaults&.merge(settings || {}) || {} if defaults.is_a?(Hash)
       # @settings = settings
-      @loaders  = {}
-      @builders = {}
-      @readers  = {}
+      @loaders      = {}
+      @builders     = {}
+      @readers      = {}
+      @vars_loaders = {}
       resolve_loaders(@settings)
     end
 

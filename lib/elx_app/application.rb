@@ -85,8 +85,8 @@ module ElxApp
     # @return [void]
     # @raise [ElxApp::Error] If configuration or logger setup fails
     def validate
-      configure_logger if options.log && !logger
-      initialize_config if options.config && !config_already_loaded?
+      configure_logger if options&.respond_to?(:log) && !logger
+      initialize_config if options&.respond_to?(:config) && !config_already_loaded?
     end
 
     # Runs the application (must be implemented by subclasses)
@@ -102,7 +102,7 @@ module ElxApp
     def start(argv = ARGV)
       subscribe(self) if respond_to?(:parsed)
       parse(argv)
-      validate if options.is_a?(Options)
+      validate if options.is_a?(BaseOptions)
       run
     end
 

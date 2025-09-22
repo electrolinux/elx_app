@@ -8,3 +8,4 @@ ex_loader:
     value: first value
   - key: second key
     value: second value
+  other_key: New key added to ex_loader

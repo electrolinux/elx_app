@@ -10,22 +10,40 @@ require "elx_app/config"
 # Fake config without @loaders
 class CfgNoLoaders
   include ElxApp::ConfigLoader
-  attr_reader :settings, :loaders, :builders
 end
 
 # Fake config without @builders
 class CfgNoBuilders < CfgNoLoaders
   def initialize(**args)
-    @loaders = []
+    @loaders = {}
     super
   end
 end
 
-# Fake config without @loaders
-class CfgNoSettings < CfgNoBuilders
+# Fake config without @readers
+class CfgNoReaders < CfgNoBuilders
   def initialize(**args)
-    @loaders = []
-    @builders = []
+    @loaders = {}
+    super
+  end
+end
+
+# Fake config without @vars_loaders
+class CfgNoVarsLoaders < CfgNoReaders
+  include ElxApp::ConfigLoader
+  attr_reader :settings, :loaders, :builders, :vars_loaders
+  def initialize(**args)
+    @readers = {}
+    @builders = {}
+    super
+  end
+end
+
+
+# Fake config without @settings
+class CfgNoSettings < CfgNoVarsLoaders
+  def initialize(**args)
+    @vars_loaders = {}
     super
   end
 end
@@ -193,6 +211,10 @@ module ElxApp
 
       it "raise Error when missing @builders" do
         expect { CfgNoBuilders.new }.to raise_error(ElxApp::Error, /Missing @builders/)
+      end
+
+      it "raise Error when missing @builders" do
+        expect { CfgNoVarsLoaders.new }.to raise_error(ElxApp::Error, /Missing @vars_loaders/)
       end
 
       it "raise Error when missing @settings" do
