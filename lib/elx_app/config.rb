@@ -1,9 +1,7 @@
 # frozen_string_literal: true
 
 require "yaml"
-require "elx_app/path_utils"
-require "elx_app/config_loader"
-require "elx_app/config_key_navigation"
+require "elx_app"
 
 module ElxApp
   # Manages configuration for CLI applications, supporting nested keys and file-based settings.
@@ -13,10 +11,9 @@ module ElxApp
   #   config.get("foo.bar") # => "baz"
   class Config
     extend PathUtils
-    include ConfigLoader
     include ConfigKeyNavigation
 
-    attr_reader :settings, :loaders, :builders, :readers, :vars_loaders
+    attr_reader :settings, :plugins
 
     VAR_CONFIGFILE = "configfile"
 
@@ -28,14 +25,10 @@ module ElxApp
     def initialize(settings = {}, app: nil)
       @settings = merge_settings(settings)
       @app = app || File.basename($PROGRAM_NAME, File.extname($PROGRAM_NAME))
-      # @settings = defaults&.merge(settings) || {}
-      # @settings = defaults&.merge(settings || {}) || {} if defaults.is_a?(Hash)
-      # @settings = settings
-      @loaders      = {}
-      @builders     = {}
-      @readers      = {}
-      @vars_loaders = {}
-      resolve_loaders(@settings)
+      @plugins = {}
+      @readers = {}
+      register_default_plugins
+      resolve_plugins(@settings)
     end
 
     def merge_settings(settings)
@@ -45,7 +38,6 @@ module ElxApp
     end
 
     # Allow the class to provide it's own default settings
-
     # @return [Hash] A Hash to be merged with the provided settings argument
     def default_settings
       {}
@@ -92,16 +84,46 @@ module ElxApp
     # @return [Object, nil] The value or default if key is missing.
     # @raise [InvalidKeyError] If the key cannot be accessed in the settings structure.
     def get(key, default = nil)
+      plugin_key = find_plugin_key(key)
+      if plugin_key
+        plugin_info = @plugins[plugin_key]
+        return plugin_info[:plugin].load(key)
+      end
+
       keys = key.to_s.split(".")
       navigate_keys(keys, settings, default)
     end
 
     def set(key, value)
-      builder = find_builder_key(key)
-      raise Error, "Builder key '#{builder}' can't be modified" if builder
+      plugin_key = find_plugin_key(key)
+      if plugin_key
+        plugin_info = @plugins[plugin_key]
+        if plugin_info[:plugin].is_a?(ElxApp::BuilderPlugin)
+          raise Error, "Builder key '#{plugin_key}' can't be modified"
+        end
+        
+        plugin_info[:plugin].write(key, value)
+        # Update the settings with the new value
+        keys = key.to_s.split(".")
+        navigate_and_set(keys, settings, value)
+        return value
+      end
 
       keys = key.to_s.split(".")
       navigate_and_set(keys, settings, value)
+    end
+
+    def delete(key)
+      # Check if key is referenced by any vars_loader
+      check_var_references(key)
+      
+      plugin_key = find_plugin_key(key)
+      if plugin_key
+        @plugins.delete(plugin_key)
+      end
+      
+      keys = key.to_s.split(".")
+      delete_key(keys, settings)
     end
 
     def write
@@ -109,8 +131,7 @@ module ElxApp
 
       begin
         new_settings = settings.dup
-        write_loaders(new_settings)
-        write_readers(new_settings)
+        write_plugins(new_settings)
         File.write(settings[VAR_CONFIGFILE], YAML.dump(new_settings))
       rescue Errno::EACCES => e
         raise "Cannot write to config file '#{settings[VAR_CONFIGFILE]}': #{e.message}"
@@ -144,6 +165,110 @@ module ElxApp
 
     private
 
+    def register_default_plugins
+      register_plugin(ElxApp::FileLoaderPlugin)
+      register_plugin(ElxApp::BuilderPlugin)
+      register_plugin(ElxApp::ReaderPlugin)
+      register_plugin(ElxApp::VarsLoaderPlugin)
+    end
+
+    def register_plugin(plugin_class)
+      @registered_plugins ||= {}
+      @registered_plugins[plugin_class.prefix] = plugin_class
+    end
+
+    def resolve_plugins(hash, prefix = "")
+      hash.each do |key, value|
+        full_key = prefix.empty? ? key.to_s : "#{prefix}.#{key}"
+        
+        if value.is_a?(String)
+          plugin_class = find_plugin_for_value(value)
+          if plugin_class
+            spec = value.sub(plugin_class.prefix, "")
+            add_plugin(full_key, plugin_class, spec)
+          end
+        elsif value.is_a?(Hash)
+          resolve_plugins(value, full_key)
+        end
+      end
+    end
+
+    def find_plugin_for_value(value)
+      return nil unless value.is_a?(String)
+      
+      @registered_plugins.each do |prefix, plugin_class|
+        return plugin_class if !prefix.empty? && value.start_with?(prefix)
+      end
+      nil
+    end
+
+    def add_plugin(key, plugin_class, spec)
+      plugin = plugin_class.new(spec, self, key)
+      @plugins[key] = { plugin: plugin, spec: spec }
+      
+      if plugin.replace_in_settings?
+        value = plugin.load(key)
+        keys = key.to_s.split(".")
+        navigate_and_set(keys, settings, value)
+      end
+      if plugin.is_a?(ReaderPlugin)
+        @readers[key] = true
+      end
+    end
+
+    def find_plugin_key(key)
+      found = nil
+      @plugins.each_key do |plugin_key|
+        if key == plugin_key || key.start_with?("#{plugin_key}.")
+          found = plugin_key
+          break
+        end
+      end
+      found
+    end
+
+    def write_plugins(new_settings)
+    @plugins.each do |key, plugin_info|
+      plugin = plugin_info[:plugin]
+      if plugin.replace_in_settings?
+        current_value = navigate_keys(key.split("."), settings, nil)
+        plugin.write(key, current_value)
+      end
+      spec = plugin_info[:spec]
+      prefix = plugin.class.prefix
+      
+      # Update the settings with the plugin reference
+      keys = key.split(".")
+      last_key = keys.pop
+      current = keys.reduce(new_settings) { |h, k| h[k] ||= {} }
+      current[last_key] = prefix + spec
+    end
+  end
+
+    def check_var_references(key)
+      var_plugins = @plugins.select { |_, info| info[:plugin].is_a?(VarsLoaderPlugin) }
+      var_plugins.each do |var_key, info|
+        plugin = info[:plugin]
+        if plugin.respond_to?(:extract_vars) && plugin.extract_vars.include?(key)
+          raise Error, "Cannot delete key '#{key}' as it is referenced by '#{var_key}'"
+        end
+      end
+    end
+
+    def delete_key(keys, hash)
+      return nil if keys.empty?
+      
+      if keys.length == 1
+        hash.delete(keys.first)
+      else
+        key = keys.shift
+        sub_hash = hash[key]
+        if sub_hash.is_a?(Hash)
+          delete_key(keys, sub_hash)
+        end
+      end
+    end
+
     def writable_configfile?
       return false unless settings.key?("configfile")
 
@@ -163,13 +288,18 @@ module ElxApp
       false
     end
 
-    def find_builder_key(key)
-      found = false
-      @builders.each_key do |bkey|
-        found = bkey if key.start_with?(bkey)
-        break if found
-      end
-      found
+    def vars_loaders
+      @plugins.select { |_, info| info[:plugin].is_a?(VarsLoaderPlugin) }.transform_values { |info| info[:plugin] }
     end
+
+    def loaders
+      @plugins.select { |_, info| info[:plugin].is_a?(Plugins::FileLoader) }.transform_values { |info| info[:plugin].sub_config }
+    end
+
+    def builders
+      @plugins.select { |_, info| info[:plugin].is_a?(BuilderPlugin) }.transform_values { |info| info[:plugin] }
+    end
+
   end
+
 end

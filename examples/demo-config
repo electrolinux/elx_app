@@ -13,8 +13,6 @@ module ElxApp
       puts Rainbow("-----------------------------").cyan
       puts @config.settings.inspect
       puts Rainbow("-----------------------------").cyan
-      puts @config.vars_loaders.inspect
-      puts Rainbow("-----------------------------").cyan
       puts Rainbow("All keys loaded from config:").yellow
       display_settings(@config.settings)
       # config.settings.each do |key, value|
@@ -26,13 +24,6 @@ module ElxApp
         @config.settings["ex_loader"].delete("other_key")
       else
         @config.set("ex_loader.other_key", "New key added to ex_loader")
-      end
-      if @config.vars_loaders.any?
-        loader = @config.vars_loaders["derived_var"]
-        puts Rainbow("loader.initial_value: #{loader.initial_value}").orange
-        puts Rainbow("loader.extract_vars: #{loader.extract_vars}").orange
-        puts Rainbow("loader.vars_values: #{loader.vars_values}").orange
-        puts Rainbow("loader.value: #{loader.value}").orange
       end
       @config.write
     end
