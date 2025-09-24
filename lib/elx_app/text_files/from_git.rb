@@ -25,6 +25,7 @@ module ElxApp
         files = list_and_filter_files(path, cmd:, logger:)
         # pp files; exit 0
         raise NoTextFilesError, patterns if files.empty?
+
         event = { files: files, path: path }
         broadcast(:selected_files, event)
         event[:files]

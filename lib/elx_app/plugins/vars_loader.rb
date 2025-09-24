@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+# Copyright (c) 2025, didier Belot :)
+
 require "elx_app/plugin"
 
 module ElxApp
@@ -15,7 +17,7 @@ module ElxApp
 
     def initialize(spec, config, key)
       @initial_value = spec
-      @vars = extract_vars(spec)
+      @vars = extract_vars_from_string(spec)
       @config = config
       @key = key
     end
@@ -62,7 +64,7 @@ module ElxApp
 
     private
 
-    def extract_vars(str)
+    def extract_vars_from_string(str)
       str.scan(/\{([a-zA-Z_]\w*)\}/).flatten.uniq
     end
   end

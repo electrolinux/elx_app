@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+# Copyright (c) 2025, didier Belot :)
+
 require "mustache"
 
 require "elx_app"
@@ -17,10 +19,10 @@ module ElxApp
     end
 
     def partial(name)
-      return super(name) if @partials_path.nil?
+      return super if @partials_path.nil?
 
       partial_file = File.join(@partials_path, "#{name}.mustache")
-      return super(name) unless File.exist?(partial_file) && File.readable?(partial_file)
+      return super unless File.exist?(partial_file) && File.readable?(partial_file)
 
       File.read(partial_file)
     end
@@ -29,9 +31,9 @@ module ElxApp
     #   define_singleton_method(key.to_sym) { value }
     # end
 
-    def method_missing(method, *args, &block)
+    def method_missing(method, *, &)
       if @config && @config.respond_to?(method)
-        @config.send(method, *args, &block)
+        @config.send(method, *, &)
       else
         super
       end

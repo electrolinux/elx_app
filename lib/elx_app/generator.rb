@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+# Copyright (c) 2025, didier Belot :)
+
 require "mustache"
 require "wisper"
 
@@ -34,7 +36,7 @@ module ElxApp
     def render
       event = { template: @template, config: config, rendered: nil }
       broadcast(:before_render, event)
-      
+
       if event.fetch(:rendered).nil?
         view = TemplateView.new(partials_path)
         view.instance_variable_set(:@config, config)
@@ -43,7 +45,7 @@ module ElxApp
       else
         rendered = event.fetch(:rendered)
       end
-      
+
       event = { rendered: rendered }
       broadcast(:after_render, event)
       event[:rendered]
@@ -69,13 +71,14 @@ module ElxApp
       # Use explicitly configured path if provided
       if configured_path
         return File.expand_path(configured_path) if Dir.exist?(configured_path)
+
         return nil
       end
 
       # Default: look for 'partials' subfolder in template directory
       template_dir = File.dirname(template_file)
       default_partials_path = File.join(template_dir, "partials")
-      
+
       Dir.exist?(default_partials_path) ? default_partials_path : nil
     end
   end

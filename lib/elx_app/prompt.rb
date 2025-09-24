@@ -4,7 +4,9 @@ require "tty-prompt"
 require "elx_app"
 
 module ElxApp
+  ##
   # Provides interactive CLI prompts for user input
+  #
   class Prompt
     attr_reader :prompt, :logger
 

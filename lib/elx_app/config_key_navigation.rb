@@ -1,11 +1,14 @@
 # frozen_string_literal: true
 
+# Copyright (c) 2025, didier Belot :)
+
 require "yaml"
-require "elx_app/path_utils"
-require "elx_app/config_loader"
+require "elx_app"
 
 module ElxApp
+  ##
   # Module for handling nested key navigation and assignment
+  #
   module ConfigKeyNavigation
     private
 
@@ -34,7 +37,7 @@ module ElxApp
 
     def navigate_and_set(keys, current, value)
       raise InvalidKeyError, "Cannot write readonly key: '#{keys}'" if @readers.key?(keys)
-      
+
       last_key = keys.pop
       keys.each do |key|
         current = access_or_create_container(key, current, keys.join("."))
@@ -44,7 +47,6 @@ module ElxApp
     end
 
     def access_or_create_container(key, current, full_key)
-
       case current
       when Array
         if key.match?(/\A\d+\z/)

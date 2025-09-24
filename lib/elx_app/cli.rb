@@ -1,14 +1,17 @@
 # frozen_string_literal: true
 
+# Copyright (c) 2021-2025, didier Belot :)
+
 require "open3"
 require "timeout"
 
 require "elx_app"
-require "elx_app/log"
-require "elx_app/cli_helper"
 
 module ElxApp
-  # Helper class to run external commands and pipelines with logging and error handling.
+  ##
+  # Helper class to run external commands and pipelines
+  # with logging and error handling.
+  #
   class Cli
     include Log
     include CliHelper

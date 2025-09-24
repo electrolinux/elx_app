@@ -1,10 +1,14 @@
 # frozen_string_literal: true
 
+# Copyright (c) 2025, didier Belot :)
+
 require "elx_app/display"
 
 module ElxApp
   class Display
+    ##
     # Verbosity helper (modeled upon Logger::Severity)
+    #
     module Verbosity
       DEBUG    = 0
       VERBOSE  = 1

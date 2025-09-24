@@ -14,6 +14,8 @@ def create_demo_config(path, demo)
   create_config_bad4(path, demo)
   create_config_nokey(path)
   create_config_foobar(path)
+  create_builder_files(path, demo)
+  create_read_file(path, demo)
   system("touch #{File.join(path, demo["test"])}")
 end
 
@@ -29,6 +31,10 @@ def create_main_config(path, demo)
     configfile: #{cfg_file}
     foo:
       bar: baz
+    world: there
+    vars_key: vars:Hello {world}
+    reader_key: readfile:#{File.join(path, "read.txt")}
+    builder_key: builder:build_*.yml
   YML
 end
 
@@ -110,6 +116,24 @@ def create_config_foobar(path)
   YML
 end
 
+def create_builder_files(path, _demo)
+  a_cfg = File.join(path, "build_a.yml")
+  File.write(a_cfg, <<~YML)
+    ---
+    foo: from a
+  YML
+  b_cfg = File.join(path, "build_b.yml")
+  File.write(b_cfg, <<~YML)
+    ---
+    bar: from b
+  YML
+end
+
+def create_read_file(path, _demo)
+  read_file = File.join(path, "read.txt")
+  File.write(read_file, "read content")
+end
+
 RSpec.describe ElxApp::Config do
   let(:demo) do
     {
@@ -152,9 +176,9 @@ RSpec.describe ElxApp::Config do
     end
 
     context "when loaded from file" do
-      # it "has a path key" do
-      #   expect(cfg.get("path")).to eq cfg_path
-      # end
+      it "has a path key" do
+        expect(cfg.get("path")).to eq cfg_path
+      end
 
       it "has a configfile key" do
         expect(cfg.get("configfile")).to eq File.join(cfg_path, demo["main"])
@@ -201,7 +225,7 @@ RSpec.describe ElxApp::Config do
     end
   end
 
-  describe "using `file:` loader" do
+  describe "using `file:` plugin" do
     it "has a list of loaders" do
       expect(cfg.loaders.any?).to be true
     end
@@ -212,12 +236,12 @@ RSpec.describe ElxApp::Config do
 
     it "raise LoaderFileNotFoundError when file not found" do
       bad1 = File.join(cfg_path, demo["bad1"])
-      expect { described_class.from_file(bad1) }.to raise_error(ElxApp::LoaderFileNotFoundError)
+      expect { described_class.from_file(bad1) }.to raise_error(ElxApp::FileLoaderPlugin::LoaderFileNotFoundError)
     end
 
     it "raise LoaderKeyNotFoundError when loader miss related key" do
       bad2 = File.join(cfg_path, demo["bad2"])
-      expect { described_class.from_file(bad2) }.to raise_error(ElxApp::LoaderKeyNotFoundError)
+      expect { described_class.from_file(bad2) }.to raise_error(ElxApp::FileLoaderPlugin::LoaderKeyNotFoundError)
     end
 
     it "raise Error for invalid YAML in file" do
@@ -297,6 +321,27 @@ RSpec.describe ElxApp::Config do
         allow(YAML).to receive(:load_file).with(filename).and_return(["not a hash"])
         expect { described_class.load_yaml_file(filename) }
           .to raise_error("Invalid YAML: must be a Hash")
+      end
+    end
+  end
+
+  describe "integration with plugins" do
+    describe "vars: plugin" do
+      it "interpolates variables correctly" do
+        expect(cfg.get("vars_key")).to eq "Hello there"
+      end
+    end
+
+    describe "readfile: plugin" do
+      it "reads file content correctly" do
+        expect(cfg.get("reader_key")).to eq "read content"
+      end
+    end
+
+    describe "builder: plugin" do
+      it "builds config from glob correctly" do
+        expect(cfg.get("builder_key.build_a.foo")).to eq "from a"
+        expect(cfg.get("builder_key.build_b.bar")).to eq "from b"
       end
     end
   end

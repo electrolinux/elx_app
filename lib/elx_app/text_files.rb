@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+# Copyright (c) 2025, didier Belot :)
+
 require "shellwords"
 require "wisper"
 
@@ -8,13 +10,13 @@ require "elx_app/text_files/from_git"
 require "elx_app/text_files/from_patterns"
 
 module ElxApp
-
+  ##
   # TextFiles: gather and filter 'text' files by language
   #
   # @example Gathering text files from glob
   #   gather_files_from_patterns(["exe/**/*", "lib/**/*.rb"])
   #   @files_languages.each { |file, lang| puts "#{file}: #{lang}"" }
-  #   
+  #
   module TextFiles
     include Wisper::Publisher
     include FromGit
@@ -36,6 +38,7 @@ module ElxApp
       ".sass"    => "sass",
       ".scss"    => "scss",
       ".sh"      => "bash",
+      ".txt"     => "text",
       ".yaml"    => "yaml",
       ".yml"     => "yaml"
     }.freeze

@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+# Copyright (c) 2025, didier Belot :)
+
 module ElxApp
-  VERSION = "0.3.20"
+  VERSION = "0.4.0"
 end

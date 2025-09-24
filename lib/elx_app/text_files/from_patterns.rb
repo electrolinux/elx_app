@@ -22,7 +22,7 @@ module ElxApp
       def select_files_from_patterns(patterns, deep: false)
         files = expand_patterns(patterns, deep:)
         raise NoTextFilesError, patterns if files.empty?
-        
+
         event = { files: files, path: "." }
         broadcast(:selected_files, event)
         event[:files]

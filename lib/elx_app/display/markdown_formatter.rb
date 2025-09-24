@@ -1,10 +1,14 @@
 # frozen_string_literal: true
 
+# Copyright (c) 2025, didier Belot :)
+
 require "elx_app/display"
 
 module ElxApp
   class Display
+    ##
     # Helper module for Markdown formatting
+    #
     module MarkdownFormatter
       def markdown_format_title1(message)
         "# #{message}"

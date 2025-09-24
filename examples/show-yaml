@@ -3,14 +3,33 @@
 
 # Copyright (c) 2025, didier Belot :)
 
+require "yaml"
 require "elx_app"
 
 module ElxApp
   # Demo showing YamlShow class usage
   class ShowYamlApp < ElxApp::Application
+    include TextFiles
     def run
       file = @args[0] || ".rubocop.yml"
+      raise Error, "This is not a text file: #{file}" unless text_file?(file)
+
+      # (try to) ensure it's a yaml file
+      validate_yaml(file)
       YamlShow.new(File.read(file))
+    rescue Error => e
+      puts Rainbow(e.message).red.bright
+      app_quit(status_code: 1)
+    rescue Psych::Exception => e
+      puts Rainbow("Invalid YAML: #{e.message}").red.bright
+      app_quit(status_code: 1)
+    end
+
+    def validate_yaml(file)
+      # will raise Psych::Exception if invalid
+      YAML.safe_load_file(file, permitted_classes: [], permitted_symbols: [], aliases: false)
+      language = detect_language(file)
+      raise Error, "Unlikely a YAML file!" unless %w[yaml text].include?(language)
     end
   end
 end

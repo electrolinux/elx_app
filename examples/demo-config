@@ -1,6 +1,8 @@
 #!/usr/bin/env ruby
 # frozen_string_literal: true
 
+# Copyright (c) 2025, didier Belot :)
+
 require "elx_app"
 
 module ElxApp
@@ -9,7 +11,7 @@ module ElxApp
     attr_reader :config
 
     def run
-      @config = Config::from_file("examples/config/demo-config.yml")
+      @config = Config.from_file("examples/config/demo-config.yml")
       puts Rainbow("-----------------------------").cyan
       puts @config.settings.inspect
       puts Rainbow("-----------------------------").cyan
@@ -32,7 +34,7 @@ module ElxApp
       settings.each do |key, value|
         skey = Rainbow(key).orange
         svalue = show_value?(value) ? Rainbow(value).green : ""
-        prefix = "".rjust(level*2)
+        prefix = "".rjust(level * 2)
         puts "#{prefix}- #{skey}: #{svalue}"
         display_settings(value, level + 1) if value.is_a?(Hash)
         display_array(value, level + 1) if value.is_a?(Array)
@@ -43,13 +45,13 @@ module ElxApp
       list.each do |item|
         return display_settings(item, level + 1) if item.is_a?(Hash)
 
-        prefix = "".rjust(level*2)
+        prefix = "".rjust(level * 2)
         puts "#{prefix}- #{item}"
       end
     end
 
     def show_value?(value)
-      ! (value.is_a?(Hash) || value.is_a?(Array) )
+      !(value.is_a?(Hash) || value.is_a?(Array))
     end
   end
 end

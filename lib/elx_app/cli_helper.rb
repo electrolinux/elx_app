@@ -1,14 +1,19 @@
 # frozen_string_literal: true
 
+# Copyright (c) 2025, didier Belot :)
+
 require "open3"
 require "timeout"
 
 require "elx_app"
 
 module ElxApp
+  ##
   # Helper module for CLI command execution utilities.
+  #
   # Contains methods for command normalization, pipeline processing,
   # process management, and timeout handling.
+  #
   module CliHelper
     private
 

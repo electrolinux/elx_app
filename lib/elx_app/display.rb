@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+# Copyright (c) 2025, didier Belot :)
+
 require "rainbow"
 require "elx_app"
 
@@ -8,6 +10,9 @@ require "elx_app/display/text_formatter"
 require "elx_app/display/markdown_formatter"
 
 module ElxApp
+  ##
+  # Manage output using colors, verbosity level, and formatters
+  #
   class Display
     include Verbosity
     include TextFormatter
@@ -15,11 +20,14 @@ module ElxApp
 
     attr_reader :level, :rbw
 
-    COLORS = %w[cyan yellow green ivory red].freeze
+    # Colors by verbosity
+    #           DEBUG VERBOSE INFO  QUIET CRITICAL
+    #           0     1       2     3     4
+    COLORS = %w[cyan  yellow  green ivory red].freeze
 
     def initialize(level: INFO)
-      @level = coerce(level)
-      @rbw = Rainbow.new
+      @level  = coerce(level)
+      @rbw    = Rainbow.new
       @report = []
     end
 
@@ -68,12 +76,8 @@ module ElxApp
 
     # Table method
     def table(rows, headers: [], color: false, format: :text, report: false)
-      formatted = if format == :text
-                    text_format_table(rows,
-                                      headers: headers)
-                  else
-                    markdown_format_table(rows, headers: headers)
-                  end
+      formatted = markdown_format_table(rows, headers: headers) if format == :markdown
+      formatted ||= text_format_table(rows, headers: headers)
       output(INFO, formatted, color: color, report: report)
     end
 
@@ -103,6 +107,8 @@ module ElxApp
     def verbose(message = nil, color: false, report: false, &)
       output(VERBOSE, message, color: color, report: report, &)
     end
+
+    alias warning verbose
 
     def debug(message = nil, color: false, report: false, &)
       output(DEBUG, message, color: color, report: report, &)

@@ -1,8 +1,12 @@
 # frozen_string_literal: true
 
+# Copyright (c) 2025, didier Belot :)
+
 module ElxApp
   class Display
+    #
     # Helper module for plain text formatting
+    #
     module TextFormatter
       LINE_LENGTH = 79
       LINE_CHAR = "-"

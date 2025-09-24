@@ -1,11 +1,13 @@
 # frozen_string_literal: true
 
+# Copyright (c) 2022-2025, didier Belot :)
+
 require "rainbow"
 require "yaml"
 
 module ElxApp
   #
-  # Diaplay highlighted YAML output
+  # Display highlighted YAML output
   #
   class YamlShow
     START     = 1

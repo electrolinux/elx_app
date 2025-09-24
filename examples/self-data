@@ -7,7 +7,7 @@ require "rainbow"
 require "elx_app"
 
 # show case of embeded data in a ruby script
-# 
+#
 # 'self-data' will be put in green if this script is called directly,
 # in red otherwise (like bundle exec example/self-data)
 

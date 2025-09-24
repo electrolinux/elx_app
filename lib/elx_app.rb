@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+# Copyright (c) 2025, didier Belot :)
+
 require "logger"
 require "rainbow"
 
@@ -131,7 +133,7 @@ module ElxApp
 
     def initialize(patterns, msg = nil)
       @patterns = patterns
-      msg ||= "Patterns [#{patterns.join(',')}] don't yield any text file"
+      msg ||= "Patterns [#{patterns.join(",")}] don't yield any text file"
       super(msg)
     end
   end
@@ -179,6 +181,7 @@ module ElxApp
   autoload :BaseOptions, "elx_app/base_options"
   autoload :BuilderPlugin, "elx_app/plugins/builder"
   autoload :Cli, "elx_app/cli"
+  autoload :CliHelper, "elx_app/cli_helper"
   autoload :Config, "elx_app/config"
   autoload :ConfigKeyNavigation, "elx_app/config_key_navigation"
   autoload :Configurator, "elx_app/configurator"
@@ -190,6 +193,7 @@ module ElxApp
   autoload :Log, "elx_app/log"
   autoload :Options, "elx_app/options"
   autoload :PathUtils, "elx_app/path_utils"
+  autoload :Plugin, "elx_app/plugin"
   autoload :Prompt, "elx_app/prompt"
   autoload :ReaderPlugin, "elx_app/plugins/reader"
   autoload :RootUtils, "elx_app/root_utils"

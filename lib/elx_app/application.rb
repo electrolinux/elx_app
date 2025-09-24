@@ -1,13 +1,13 @@
 # frozen_string_literal: true
 
+# Copyright (c) 2021-2025, didier Belot :)
+
 require "logger"
 require "optparse"
 require "rainbow"
 require "wisper"
-require "elx_app/config"
-require "elx_app/options"
-require "elx_app/path_utils"
-require "elx_app/prompt"
+
+require "elx_app"
 
 module ElxApp
   #

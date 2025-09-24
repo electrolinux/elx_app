@@ -1,14 +1,18 @@
 # frozen_string_literal: true
 
-require 'elx_app'
+# Copyright (c) 2025, didier Belot :)
+
+require "elx_app"
 
 module ElxApp
+  ##
   # Base class for configuration plugins. Subclasses must implement the required methods.
+  #
   class Plugin
     # Returns the prefix this plugin handles (e.g., 'file:').
     # @return [String]
     def self.prefix
-      raise NotImplementedError, 'Subclasses must define their prefix'
+      raise NotImplementedError, "Subclasses must define their prefix"
     end
 
     # Checks if this plugin can handle the given value.
@@ -31,7 +35,7 @@ module ElxApp
     # @param key [String] The full key being loaded.
     # @return [Object]
     def load(key)
-      raise NotImplementedError, 'Subclasses must implement load'
+      raise NotImplementedError, "Subclasses must implement load"
     end
 
     # Writes the value back for the given key.
@@ -39,7 +43,7 @@ module ElxApp
     # @param value [Object] The value to write.
     # @return [void]
     def write(key, value)
-      raise NotImplementedError, 'Subclasses must implement write (or raise if read-only)'
+      raise NotImplementedError, "Subclasses must implement write (or raise if read-only)"
     end
 
     # Optional validation before loading.

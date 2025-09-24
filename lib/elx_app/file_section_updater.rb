@@ -1,10 +1,14 @@
 # frozen_string_literal: true
 
+# Copyright (c) 2025, didier Belot :)
+
 require "wisper"
-require "elx_app/path_utils"
+require "elx_app"
 
 module ElxApp
+  ##
   # Helper class to update a section of a file between markers
+  #
   class FileSectionUpdater
     include PathUtils
     include Wisper::Publisher

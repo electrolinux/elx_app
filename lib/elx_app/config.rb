@@ -1,10 +1,14 @@
 # frozen_string_literal: true
 
+# Copyright (c) 2021-2025, didier Belot :)
+
 require "yaml"
 require "elx_app"
 
 module ElxApp
-  # Manages configuration for CLI applications, supporting nested keys and file-based settings.
+  ##
+  # Manages configuration for CLI applications,
+  # supporting nested keys and file-based settings.
   #
   # @example Loading a config from a YAML file
   #   config = ElxApp::Config.from_file("config.yml")
@@ -14,6 +18,16 @@ module ElxApp
     include ConfigKeyNavigation
 
     attr_reader :settings, :plugins
+
+    def loaders
+      @plugins.select do |_, info|
+        info[:plugin].is_a?(FileLoaderPlugin)
+      end.transform_values { |info| info[:plugin].sub_config }
+    end
+
+    def to_h
+      @settings
+    end
 
     VAR_CONFIGFILE = "configfile"
 
@@ -87,9 +101,14 @@ module ElxApp
       plugin_key = find_plugin_key(key)
       if plugin_key
         plugin_info = @plugins[plugin_key]
-        return plugin_info[:plugin].load(key)
-      end
+        return plugin_info[:plugin].load(key) if key == plugin_key
 
+        base_value = plugin_info[:plugin].load(plugin_key)
+        remaining = key.sub("#{plugin_key}.", "")
+        keys = remaining.split(".")
+        return navigate_keys(keys, base_value, default)
+
+      end
       keys = key.to_s.split(".")
       navigate_keys(keys, settings, default)
     end
@@ -101,7 +120,7 @@ module ElxApp
         if plugin_info[:plugin].is_a?(ElxApp::BuilderPlugin)
           raise Error, "Builder key '#{plugin_key}' can't be modified"
         end
-        
+
         plugin_info[:plugin].write(key, value)
         # Update the settings with the new value
         keys = key.to_s.split(".")
@@ -116,12 +135,10 @@ module ElxApp
     def delete(key)
       # Check if key is referenced by any vars_loader
       check_var_references(key)
-      
+
       plugin_key = find_plugin_key(key)
-      if plugin_key
-        @plugins.delete(plugin_key)
-      end
-      
+      @plugins.delete(plugin_key) if plugin_key
+
       keys = key.to_s.split(".")
       delete_key(keys, settings)
     end
@@ -180,7 +197,7 @@ module ElxApp
     def resolve_plugins(hash, prefix = "")
       hash.each do |key, value|
         full_key = prefix.empty? ? key.to_s : "#{prefix}.#{key}"
-        
+
         if value.is_a?(String)
           plugin_class = find_plugin_for_value(value)
           if plugin_class
@@ -195,7 +212,7 @@ module ElxApp
 
     def find_plugin_for_value(value)
       return nil unless value.is_a?(String)
-      
+
       @registered_plugins.each do |prefix, plugin_class|
         return plugin_class if !prefix.empty? && value.start_with?(prefix)
       end
@@ -205,15 +222,15 @@ module ElxApp
     def add_plugin(key, plugin_class, spec)
       plugin = plugin_class.new(spec, self, key)
       @plugins[key] = { plugin: plugin, spec: spec }
-      
+
       if plugin.replace_in_settings?
         value = plugin.load(key)
         keys = key.to_s.split(".")
         navigate_and_set(keys, settings, value)
       end
-      if plugin.is_a?(ReaderPlugin)
-        @readers[key] = true
-      end
+      return unless plugin.is_a?(ReaderPlugin)
+
+      @readers[key] = true
     end
 
     def find_plugin_key(key)
@@ -228,22 +245,22 @@ module ElxApp
     end
 
     def write_plugins(new_settings)
-    @plugins.each do |key, plugin_info|
-      plugin = plugin_info[:plugin]
-      if plugin.replace_in_settings?
-        current_value = navigate_keys(key.split("."), settings, nil)
-        plugin.write(key, current_value)
+      @plugins.each do |key, plugin_info|
+        plugin = plugin_info[:plugin]
+        if plugin.replace_in_settings?
+          current_value = navigate_keys(key.split("."), settings, nil)
+          plugin.write(key, current_value)
+        end
+        spec = plugin_info[:spec]
+        prefix = plugin.class.prefix
+
+        # Update the settings with the plugin reference
+        keys = key.split(".")
+        last_key = keys.pop
+        current = keys.reduce(new_settings) { |h, k| h[k] ||= {} }
+        current[last_key] = prefix + spec
       end
-      spec = plugin_info[:spec]
-      prefix = plugin.class.prefix
-      
-      # Update the settings with the plugin reference
-      keys = key.split(".")
-      last_key = keys.pop
-      current = keys.reduce(new_settings) { |h, k| h[k] ||= {} }
-      current[last_key] = prefix + spec
     end
-  end
 
     def check_var_references(key)
       var_plugins = @plugins.select { |_, info| info[:plugin].is_a?(VarsLoaderPlugin) }
@@ -257,15 +274,13 @@ module ElxApp
 
     def delete_key(keys, hash)
       return nil if keys.empty?
-      
+
       if keys.length == 1
         hash.delete(keys.first)
       else
         key = keys.shift
         sub_hash = hash[key]
-        if sub_hash.is_a?(Hash)
-          delete_key(keys, sub_hash)
-        end
+        delete_key(keys, sub_hash) if sub_hash.is_a?(Hash)
       end
     end
 
@@ -287,19 +302,5 @@ module ElxApp
 
       false
     end
-
-    def vars_loaders
-      @plugins.select { |_, info| info[:plugin].is_a?(VarsLoaderPlugin) }.transform_values { |info| info[:plugin] }
-    end
-
-    def loaders
-      @plugins.select { |_, info| info[:plugin].is_a?(Plugins::FileLoader) }.transform_values { |info| info[:plugin].sub_config }
-    end
-
-    def builders
-      @plugins.select { |_, info| info[:plugin].is_a?(BuilderPlugin) }.transform_values { |info| info[:plugin] }
-    end
-
   end
-
 end

@@ -1,0 +1,16 @@
+{
+  "foo": "modified",
+  "nested": {
+    "baz": "updated"
+  },
+  "array": [
+    4,
+    5,
+    6
+  ],
+  "settings": {
+    "enabled": true,
+    "timeout": 60
+  },
+  "new_key": "This is a new value"
+}

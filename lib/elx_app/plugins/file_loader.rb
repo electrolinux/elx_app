@@ -1,8 +1,9 @@
 # frozen_string_literal: true
 
+# Copyright (c) 2025, didier Belot :)
+
 require "yaml"
-require "elx_app/plugin"
-require "elx_app/config" # For sub-config loading
+require "elx_app"
 
 module ElxApp
   ##
