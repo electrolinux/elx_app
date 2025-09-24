@@ -1,5 +1,23 @@
 ## [Unreleased]
 
+## [0.4.0] - 2025-09-24
+
+Introducing the plugin system for loaders:
+- add ElxApp::Plugin
+- add ElxApp::BuilderPlugin
+- add ElxApp::FileLoaderPlugin
+- add ElxApp::ReaderPlugin
+- add ElxApp::VarsLoaderPlugin
+
+- remove ElxApp::ConfigBuilder
+- remove ElxApp::ConfigLoader
+
+Other changes:
+- add a Copyright line everywhere :)
+- improve `examples/show-yaml
+- add `CliHelper` in elx_app.rb autoloader
+- add a new `examples/json_plugin_demo`
+
 ## [0.3.20] - 2025-09-22
 
 Allow Application to call `validate` when using BaseOptions
