@@ -25,38 +25,38 @@ module ElxApp
     attr_reader :files, :files_language
 
     EXTENSION_TO_LANGUAGE = {
-      ".css"     => "css",
-      ".csv"     => "csv",
+      ".css" => "css",
+      ".csv" => "csv",
       ".gemspec" => "ruby",
-      ".ini"     => "ini",
-      ".js"      => "javascript",
-      ".json"    => "json",
-      ".md"      => "markdown",
-      ".php"     => "php",
-      ".py"      => "python",
-      ".rb"      => "ruby",
-      ".sass"    => "sass",
-      ".scss"    => "scss",
-      ".sh"      => "bash",
-      ".txt"     => "text",
-      ".yaml"    => "yaml",
-      ".yml"     => "yaml"
+      ".ini" => "ini",
+      ".js" => "javascript",
+      ".json" => "json",
+      ".md" => "markdown",
+      ".php" => "php",
+      ".py" => "python",
+      ".rb" => "ruby",
+      ".sass" => "sass",
+      ".scss" => "scss",
+      ".sh" => "bash",
+      ".txt" => "text",
+      ".yaml" => "yaml",
+      ".yml" => "yaml"
     }.freeze
 
     FILE_OUTPUT_TO_LANGUAGE = {
       /Bourne-Again shell script/i => "bash",
-      /Perl script/i               => "perl",
-      /PHP script/i                => "PHP",
-      /POSIX shell script/i        => "sh",
-      /Python script/i             => "python",
-      /Ruby script/i               => "ruby",
-      /UTF-8 Unicode text/i        => "text"
+      /Perl script/i => "perl",
+      /PHP script/i => "PHP",
+      /POSIX shell script/i => "sh",
+      /Python script/i => "python",
+      /Ruby script/i => "ruby",
+      /UTF-8 Unicode text/i => "text"
     }.freeze
 
     FILENAME_TO_LANGUAGE = {
       /(Gemfile|Rakefile)$/ => "ruby",
-      /(\.env|\.env\.*)$/   => "shell",
-      /\.htaccess$/         => "apache"
+      /(\.env|\.env\.*)$/ => "shell",
+      /\.htaccess$/ => "apache"
     }.freeze
 
     # Gathers text files matching the specified glob patterns and organizes them by programming language.

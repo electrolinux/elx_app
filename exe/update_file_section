@@ -23,12 +23,12 @@ class Options < ElxApp::BaseOptions
       @content = content
     end
 
-    parser.on("-s", "--section-name SECTION", 
+    parser.on("-s", "--section-name SECTION",
               "The name for the section to be replaced (required)") do |section|
       @section = section
     end
 
-    parser.on("-p", "--section-prefix PREFIX", 
+    parser.on("-p", "--section-prefix PREFIX",
               "The section prefix (required, default=#)") do |prefix|
       @prefix = prefix
     end
@@ -37,7 +37,7 @@ end
 
 class UpdateFileSection < ElxApp::Application
   def parsed(app, options, args)
-    options.prefix ||= '#'
+    options.prefix ||= "#"
 
     msg = "ERROR: Need a content option."
     exit_parser(app.opt_parser, message: msg, status_code: 0) unless options.content
@@ -49,8 +49,8 @@ class UpdateFileSection < ElxApp::Application
 
   def run
     validate
-    @display = ElxApp::Display.new#(level: options.output_level)
-    from = options.content == "-" ? "from STDIN" : options.content
+    @display = ElxApp::Display.new # (level: options.output_level)
+    options.content == "-" ? "from STDIN" : options.content
     # puts Rainbow("* #{options.app} file: #{args[0]}, section: #{options.section_name}, content: #{from}")
     content = read_content
     updater = ElxApp::FileSectionUpdater.new(
@@ -78,7 +78,7 @@ class UpdateFileSection < ElxApp::Application
   def read_content
     return File.read(options.content).split("\n") unless options.content == "-"
 
-    $stdin.read_nonblock(1024*1024).split("\n") # 1MB max
+    $stdin.read_nonblock(1024 * 1024).split("\n") # 1MB max
   rescue IO::WaitReadable, EOFError
     []
   end
@@ -86,7 +86,7 @@ end
 
 def main
   options = Options.new
-  app     = UpdateFileSection.new(options: options)
+  UpdateFileSection.new(options: options)
 rescue StandardError => e
   ElxApp.app_quit(status_code: 1, message: e.message)
 end

@@ -40,9 +40,9 @@ module ElxApp
     # @param auto_start [Boolean] Whether to automatically call start (default: true)
     # @raise [ArgumentError] If options or config is not of the correct type
     def initialize(options: nil, logger: nil, config: nil, auto_start: true)
-      unless options.nil? || options.is_a?(BaseOptions)
+      unless options.nil? || options.is_a?(Options)
         raise ArgumentError,
-              "options must be an ElxApp::BaseOptions instance"
+              "options must be an ElxApp::Options instance"
       end
       raise ArgumentError, "config must be an ElxApp::Config instance" unless config.nil? || config.is_a?(Config)
 
@@ -54,7 +54,7 @@ module ElxApp
     end
 
     def default_options
-      BaseOptions.new
+      Options.new
     end
 
     # Returns a Prompt instance for interactive user input
@@ -102,7 +102,7 @@ module ElxApp
     def start(argv = ARGV)
       subscribe(self) if respond_to?(:parsed)
       parse(argv)
-      validate if options.is_a?(BaseOptions)
+      validate if options.is_a?(Options)
       run
     end
 

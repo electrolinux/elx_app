@@ -1,0 +1,6 @@
+---
+configfile: examples/options/simple-config-example.yml
+some_text: Simple text value in main configfile
+action: Hello
+subject: World
+derived_var: vars:{action} {subject}! (interpolated)

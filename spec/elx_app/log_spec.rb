@@ -81,10 +81,10 @@ module ElxApp
       context "when logger is nil" do
         let(:nil_demo) { NilLog.new }
 
-        it "raises 'Logger not initialized'" do
-          expect(nil_demo.logger).to be_nil # Debug check
-          expect { nil_demo.with_logging("testing") { "bad" } }
-            .to raise_error(StandardError, "Logger not initialized")
+        it "executes the block without raising" do
+          expect(nil_demo.logger).to be_nil
+          result = nil_demo.with_logging("testing") { "result" }
+          expect(result).to eq("result")
         end
       end
     end

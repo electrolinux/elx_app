@@ -11,21 +11,46 @@ module ElxApp
   # Any CLI Application should be able to log
   #
   module Log
+    ##
+    # Executes a block with logging, if a logger is present.
+    #
+    # @param [String] description Description of the action being logged
+    # @param [Symbol] level Logging level (default: :info)
+    # @param [Boolean] log_return Whether to log the return value (default: false)
+    # @param [Boolean] log_error Whether to log errors (default: true)
+    # @yield The block to execute
+    # @return [Object] The result of the block
+    # @raise [StandardError] If no block is given or logger is invalid
     def with_logging(description, level: :info, log_return: false, log_error: true, &)
-      validate_logger
       raise StandardError, "Log::with_logging: No block given" unless block_given?
 
-      execute_with_logging(description, level: level, log_return: log_return, log_error: log_error, &)
+      if logger
+        validate_logger
+        execute_with_logging(description, level: level, log_return: log_return, log_error: log_error, &)
+      else
+        yield
+      end
     end
 
     private
 
+    # Validates that the logger responds to :add.
+    #
+    # @raise [StandardError] If logger is not properly initialized
     def validate_logger
       return if logger&.respond_to?(:add)
 
       raise StandardError, "Logger not initialized"
     end
 
+    # Executes the block and logs start, end, and any errors.
+    #
+    # @param [String] description Action description
+    # @param [Symbol] level Logging level
+    # @param [Boolean] log_return Log return value?
+    # @param [Boolean] log_error Log errors?
+    # @yield The block
+    # @return [Object] Block result
     def execute_with_logging(description, level:, log_return:, log_error:)
       logger.send(level, ">>> Run '#{description}'")
       start_time   = Time.now

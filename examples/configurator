@@ -41,7 +41,11 @@ module ElxApp
 
   #
   # small options class
-  class ConfiguratorOptions < BaseOptions
+  class ConfiguratorOptions < ElxApp::Options
+    def selected_generics
+      []
+    end
+
     attr_reader :only_missing
 
     def define_app_options(parser)

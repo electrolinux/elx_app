@@ -41,7 +41,7 @@ RSpec.describe ElxApp::FileSectionUpdater do
       content: content
     )
   end
-  let(:logger) { Logger.new("spec/support/log/fsu.log") }
+  let(:logger) { Logger.new(File.join(tmpdir, "fsu.log")) }
 
   after do
     FileUtils.rm_rf(tmpdir)

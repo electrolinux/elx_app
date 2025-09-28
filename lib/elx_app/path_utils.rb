@@ -168,7 +168,9 @@ module ElxApp
       return ENV.fetch("LOG_PATH", nil) if env_log_path?
       return "/var/log/#{app_name}" if Process.uid.zero?
 
-      File.join(Dir.home, "log/#{app_name}")
+      path = File.join(Dir.home, ".log/#{app_name}")
+      ensure_writable_path(path)
+      path
     end
 
     private

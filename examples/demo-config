@@ -17,11 +17,6 @@ module ElxApp
       puts Rainbow("-----------------------------").cyan
       puts Rainbow("All keys loaded from config:").yellow
       display_settings(@config.settings)
-      # config.settings.each do |key, value|
-      #   skey = Rainbow(key).orange
-      #   svalue =  Rainbow(value).green
-      #   puts "- #{skey}: #{svalue}"
-      # end
       if @config.get("ex_loader.other_key")
         @config.settings["ex_loader"].delete("other_key")
       else

@@ -67,7 +67,7 @@ RSpec.describe ElxApp::Application do
   describe "#initialize" do
     it "raises ArgumentError for invalid options" do
       expect { described_class.new(options: "invalid") }
-        .to raise_error(ArgumentError, /options must be an ElxApp::BaseOptions instance/)
+        .to raise_error(ArgumentError, /options must be an ElxApp::Options instance/)
     end
 
     it "initializes with default config and args" do
@@ -82,9 +82,9 @@ RSpec.describe ElxApp::Application do
   end
 
   describe "#options_class" do
-    it "use BaseOptions class by default" do
+    it "uses Options class by default" do
       app = described_class.new(auto_start: false)
-      expect(app.options).to be_a(ElxApp::BaseOptions)
+      expect(app.options).to be_a(ElxApp::Options)
     end
   end
 

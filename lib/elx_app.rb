@@ -178,7 +178,6 @@ module ElxApp
   end
 
   autoload :Application, "elx_app/application"
-  autoload :BaseOptions, "elx_app/base_options"
   autoload :BuilderPlugin, "elx_app/plugins/builder"
   autoload :Cli, "elx_app/cli"
   autoload :CliHelper, "elx_app/cli_helper"

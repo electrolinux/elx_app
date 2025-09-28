@@ -1,0 +1,45 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Copyright (c) 2025, didier Belot :)
+
+# Minimal example demonstrating the config generic options from ElxApp::Options
+
+require "elx_app"
+require "optparse"
+
+class ConfigOptions < ElxApp::Options
+  def selected_generics
+    [:config]
+  end
+end
+
+def main
+  options = ConfigOptions.new
+  parser = OptionParser.new
+  options.define_options(parser)
+  parser.parse!(ARGV)
+
+  cfg_opt  = options.config
+  cfg_file = options.config_file || options.default_config if cfg_opt
+  config   = ElxApp::Config.from_file(cfg_file) if cfg_opt
+
+  return show_config(config) if config
+
+  puts Rainbow("No config defined").orangered
+end
+
+def show_config(config)
+  is_new = !File.exist?(config.get("configfile"))
+  return puts Rainbow("Empty config loaded: {}").orangered if is_new
+
+  puts Rainbow("Loaded config:").orangered.bright
+  config.settings.each do |key, value|
+    skey = Rainbow(key).orange
+    svalue = Rainbow(value).green
+    prefix = "".rjust(2)
+    puts "#{prefix}- #{skey}: #{svalue}"
+  end
+end
+
+main if $PROGRAM_NAME == __FILE__

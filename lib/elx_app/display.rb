@@ -23,7 +23,7 @@ module ElxApp
     # Colors by verbosity
     #           DEBUG VERBOSE INFO  QUIET CRITICAL
     #           0     1       2     3     4
-    COLORS = %w[cyan  yellow  green ivory red].freeze
+    COLORS = %w[cyan yellow green ivory red].freeze
 
     def initialize(level: INFO)
       @level  = coerce(level)

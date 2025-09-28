@@ -1,5 +1,17 @@
 ## [Unreleased]
 
+## [0.4.1] - 2025-09-28
+
+Improving the Options class:
+- delete the BaseOption class
+- specify group of options via `selected_generics` method
+
+Other:
+- improve specs
+- improve doc
+- add options usages examples in `examples/options`
+
+
 ## [0.4.0] - 2025-09-24
 
 Introducing the plugin system for loaders:

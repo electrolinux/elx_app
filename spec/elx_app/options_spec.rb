@@ -46,11 +46,10 @@ RSpec.describe ElxApp::Options do
     end
 
     it "sets up default log file if option --log" do
-      log_path = ENV.fetch("LOG_PATH", Dir.pwd)
       parser = OptionParser.new
       options.define_options(parser)
       parser.parse!(["--log"])
-      expect(options.log_file).to eq File.join(log_path, "test.log")
+      expect(options.log_file).to eq options.default_log
     end
 
     it "sets up log_level option" do
@@ -89,7 +88,7 @@ RSpec.describe ElxApp::Options do
       parser = OptionParser.new
       options.define_options(parser)
       expect do
-        parser.parse!(["-v", "-q"])
+        parser.parse!(["-V", "-q"])
       end.to raise_error(OptionParser::InvalidOption, /Cannot combine --verbose and --quiet/)
     end
 
