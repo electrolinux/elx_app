@@ -3,7 +3,7 @@
 
 # Copyright (c) 2025, didier Belot :)
 
-# Minimal example demonstrating the basic options from ElxApp::Options
+# Example demonstrating the basic options from ElxApp::Options
 
 require "elx_app"
 require "optparse"

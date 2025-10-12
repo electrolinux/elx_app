@@ -65,7 +65,7 @@ module ElxApp
     private
 
     def extract_vars_from_string(str)
-      str.scan(/\{([a-zA-Z_]\w*)\}/).flatten.uniq
+      str.scan(/\{([a-zA-Z_][a-zA-Z0-9_\.]*)\}/).flatten.uniq
     end
   end
 end

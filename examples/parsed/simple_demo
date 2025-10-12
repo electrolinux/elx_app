@@ -1,0 +1,43 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Copyright (c) 2025, didier Belot :)
+
+require "elx_app"
+
+module ElxApp
+  ##
+  # Demo showing parsed usage for Application class
+  #
+  class SimpleParsedApp < ElxApp::Application
+    attr_reader :name
+
+    def initialize(options: nil, logger: nil, config: nil, auto_start: true)
+      @name = "SimpleParsedApp"
+      super
+    end
+
+    def parsed(*arguments)
+      app, options, args = *arguments
+      puts "** SimpleParsedApp.parsed()"
+      puts "app.name: #{app.name}"
+      puts "options.app: #{options.app}"
+      puts "args: #{args.inspect}"
+    end
+
+    def run
+      puts "\n** running #{options.app}..."
+    end
+  end
+
+  class ParseOptions < Options
+
+    protected
+
+    def selected_generics
+      []
+    end
+  end
+end
+
+ElxApp::SimpleParsedApp.new if __FILE__ == $PROGRAM_NAME

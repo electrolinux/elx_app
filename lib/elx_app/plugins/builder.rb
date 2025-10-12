@@ -4,8 +4,7 @@
 
 require "yaml"
 
-require "elx_app/path_utils"
-require "elx_app/plugin"
+require "elx_app"
 
 module ElxApp
   ##
@@ -39,7 +38,7 @@ module ElxApp
       built = {}
       files.each do |file|
         basename = File.basename(file, File.extname(file))
-        built[basename] = YAML.safe_load_file(file)
+        built[basename] = Config.from_file(file)
       end
       if @file
         full_path = File.join(@config_dir, @file)

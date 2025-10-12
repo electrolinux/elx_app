@@ -1,5 +1,13 @@
 ## [Unreleased]
 
+## [0.4.2] - 2025-10-12
+
+Improve the VarsLoaderPlugin class:
+- allow recursive key as var, e.g. base_path.alpine
+
+Improve the BuilderPlugin class:
+- use Config.from_file in place of YAML.safe_load
+
 ## [0.4.1] - 2025-09-28
 
 Improving the Options class:
