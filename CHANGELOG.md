@@ -1,5 +1,11 @@
 ## [Unreleased]
 
+## [0.4.3] - 2025-10-22
+
+Fix the `ElxApp::Application.validate`
+lib/elx_app/plugins/vars_loader.rb:
+- add some comments about regex used in `extract_vars_from_string`
+
 ## [0.4.2] - 2025-10-12
 
 Improve the VarsLoaderPlugin class:

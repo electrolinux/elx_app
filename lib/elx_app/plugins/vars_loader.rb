@@ -65,7 +65,17 @@ module ElxApp
     private
 
     def extract_vars_from_string(str)
-      str.scan(/\{([a-zA-Z_][a-zA-Z0-9_\.]*)\}/).flatten.uniq
+      # initial pattern, flawed (allow vars to end with a dot)
+      # str.scan(/\{([a-zA-Z_][a-zA-Z0-9_\.]*)\}/).flatten.uniq
+
+      # more explicit and correct method:
+      # str.scan(/\{([a-zA-Z_][a-zA-Z0-9_\.]*)\}/)
+      #     .flatten
+      #     .uniq
+      #     .reject { |match| match.end_with?('.') }
+
+      # using negative lookahead, finally :)
+      str.scan(/\{([a-zA-Z_][a-zA-Z0-9_]*\.?[a-zA-Z0-9_]+)\}/).flatten.uniq
     end
   end
 end
