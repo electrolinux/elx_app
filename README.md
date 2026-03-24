@@ -34,7 +34,7 @@ my_tools
     └── unit
 ```
 
-In following descriptions, the `my_tools` folder won't be stated each time,
+In following descriptions, the first level `my_tools` folder won't be stated each time,
 as it is your gem root folder, from where you look at your gem content.
 
 ### Creating a new `hello` App
