@@ -45,7 +45,13 @@ module ElxApp
         File.write("text.txt", "hello")
         File.write("binary.bin", "\x00\x01\x02")
         system("git add .")
-        system("GIT_AUTHOR_NAME='Test' GIT_AUTHOR_EMAIL='test@example.com' GIT_COMMITTER_NAME='Test' GIT_COMMITTER_EMAIL='test@example.com' git commit -m 'init' -q")
+        env = {
+          "GIT_AUTHOR_NAME" => "Test",
+          "GIT_AUTHOR_EMAIL" => "test@example.com",
+          "GIT_COMMITTER_NAME" => "Test",
+          "GIT_COMMITTER_EMAIL" => "test@example.com"
+        }
+        system(env, "git commit -m 'init' -q")
       end
     end
 

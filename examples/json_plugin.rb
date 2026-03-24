@@ -11,51 +11,53 @@ require "json"
 require "fileutils"
 
 # Define the custom JsonLoaderPlugin
-class ElxApp::JsonLoaderPlugin < ElxApp::Plugin
-  class LoaderFileNotFoundError < ElxApp::Error; end
-  class LoaderKeyNotFoundError < ElxApp::Error; end
+module ElxApp
+  class JsonLoaderPlugin < ElxApp::Plugin
+    class LoaderFileNotFoundError < ElxApp::Error; end
+    class LoaderKeyNotFoundError < ElxApp::Error; end
 
-  def self.prefix
-    "json:"
-  end
-
-  def self.matches?(value)
-    value.is_a?(String) && value.start_with?(prefix)
-  end
-
-  def initialize(spec, config, key = nil)
-    super
-    @filename = spec.sub(self.class.prefix, "")
-    @full_path = File.expand_path(@filename, File.dirname(config.settings["configfile"] || "."))
-    validate_path
-  end
-
-  def load(key)
-    data = JSON.parse(File.read(@full_path))
-    sub_keys = key.sub(@key, "").split(".").reject(&:empty?)
-    begin
-      sub_keys.reduce(data) { |hash, k| hash[k] }
-    rescue StandardError
-      nil
+    def self.prefix
+      "json:"
     end
-  end
 
-  def write(key, value)
-    data = JSON.parse(File.read(@full_path))
-    sub_keys = key.sub(@key, "").split(".").reject(&:empty?)
-    target = sub_keys[0...-1].reduce(data) { |hash, k| hash[k] ||= {} }
-    target[sub_keys.last] = value
-    File.write(@full_path, JSON.pretty_generate(data))
-  end
+    def self.matches?(value)
+      value.is_a?(String) && value.start_with?(prefix)
+    end
 
-  def replace_in_settings?
-    true
-  end
+    def initialize(spec, config, key = nil)
+      super
+      @filename = spec.sub(self.class.prefix, "")
+      @full_path = File.expand_path(@filename, File.dirname(config.settings["configfile"] || "."))
+      validate_path
+    end
 
-  private
+    def load(key)
+      data = JSON.parse(File.read(@full_path))
+      sub_keys = key.sub(@key, "").split(".").reject(&:empty?)
+      begin
+        sub_keys.reduce(data) { |hash, k| hash[k] }
+      rescue StandardError
+        nil
+      end
+    end
 
-  def validate_path
-    raise LoaderFileNotFoundError, "File not found or not readable: #{@full_path}" unless File.readable?(@full_path)
+    def write(key, value)
+      data = JSON.parse(File.read(@full_path))
+      sub_keys = key.sub(@key, "").split(".").reject(&:empty?)
+      target = sub_keys[0...-1].reduce(data) { |hash, k| hash[k] ||= {} }
+      target[sub_keys.last] = value
+      File.write(@full_path, JSON.pretty_generate(data))
+    end
+
+    def replace_in_settings?
+      true
+    end
+
+    private
+
+    def validate_path
+      raise LoaderFileNotFoundError, "File not found or not readable: #{@full_path}" unless File.readable?(@full_path)
+    end
   end
 end
 

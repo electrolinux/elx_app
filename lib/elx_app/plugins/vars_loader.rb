@@ -16,10 +16,9 @@ module ElxApp
     attr_reader :initial_value, :vars
 
     def initialize(spec, config, key)
+      super
       @initial_value = spec
       @vars = extract_vars_from_string(spec)
-      @config = config
-      @key = key
     end
 
     def load(full_key)

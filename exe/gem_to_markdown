@@ -14,11 +14,8 @@ module ElxApp
 
     def run
       @gem_path = options.gem_path || Dir.pwd
-      return write(share_lib, "lib") if args[0] == "lib"
-      return write(share_spec, "spec") if args[0] == "spec"
-      return write(share_exe, "exe") if args[0] == "exe"
-
-      write(share_gem, "gem")
+      what, data = output_for(args[0])
+      write(data, what)
     end
 
     def share_lib
@@ -52,6 +49,19 @@ module ElxApp
     end
 
     private
+
+    def output_for(arg)
+      case arg
+      when "lib"
+        ["lib", share_lib]
+      when "spec"
+        ["spec", share_spec]
+      when "exe"
+        ["exe", share_exe]
+      else
+        ["gem", share_gem]
+      end
+    end
 
     def files_to_markdown(files)
       buffer = StringIO.new

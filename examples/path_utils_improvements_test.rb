@@ -82,7 +82,7 @@ def test_recursion_safeguards
   tester = PathUtilsTester.new
 
   # Test with a very deep path to check recursion limits
-  deep_path = "/" + ("very/" * 50) + "deep/path"
+  deep_path = "/#{"very/" * 50}deep/path"
 
   begin
     puts "Testing very deep path (#{deep_path.length} characters)..."
@@ -191,7 +191,7 @@ def demonstrate_safe_usage
     puts "  ✓ File path ensured: #{safe_file}"
 
     # Clean up
-    FileUtils.rm_rf(File.dirname(temp_file)) if File.exist?(File.dirname(temp_file))
+    FileUtils.rm_rf(File.dirname(temp_file))
     puts "  ✓ Cleaned up test directory"
   rescue StandardError => e
     puts "  Error: #{e.class}: #{e.message}"
@@ -209,7 +209,7 @@ def demonstrate_safe_usage
     puts "  ✓ Directory writable: #{File.writable?(safe_dir)}"
 
     # Clean up
-    FileUtils.rm_rf(File.dirname(temp_dir)) if File.exist?(File.dirname(temp_dir))
+    FileUtils.rm_rf(File.dirname(temp_dir))
     puts "  ✓ Cleaned up test directory"
   rescue StandardError => e
     puts "  Error: #{e.class}: #{e.message}"
@@ -217,7 +217,7 @@ def demonstrate_safe_usage
 end
 
 # Run all tests
-if __FILE__ == $0
+if __FILE__ == $PROGRAM_NAME
   puts "PathUtils Improvements Test Suite"
   puts "=" * 50
 
@@ -228,7 +228,7 @@ if __FILE__ == $0
   test_performance_improvement
   demonstrate_safe_usage
 
-  puts "\n" + ("=" * 50)
+  puts "\n#{"=" * 50}"
   puts "All tests completed!"
   puts "\nKey improvements demonstrated:"
   puts "✓ Comprehensive input validation"

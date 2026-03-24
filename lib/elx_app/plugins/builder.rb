@@ -32,18 +32,10 @@ module ElxApp
     def load(full_key)
       raise "Builder is leaf, no sub-keys: #{full_key}" unless full_key == @key
 
-      files = Dir.glob(File.join(@config_dir, @glob)).reject { |f| f == @config.settings["configfile"] }.sort
-      raise ElxApp::Error, "Glob #{@glob} yielded no files" if files.empty?
+      files = matching_files
+      built = build_config(files)
+      write_built_file(built) if @file
 
-      built = {}
-      files.each do |file|
-        basename = File.basename(file, File.extname(file))
-        built[basename] = Config.from_file(file)
-      end
-      if @file
-        full_path = File.join(@config_dir, @file)
-        File.write(full_path, YAML.dump(built))
-      end
       built
     end
 
@@ -53,6 +45,29 @@ module ElxApp
 
     def replace_in_settings?
       true
+    end
+
+    private
+
+    def matching_files
+      files = Dir.glob(File.join(@config_dir, @glob))
+                 .reject { |f| f == @config.settings["configfile"] }
+                 .sort
+      raise ElxApp::Error, "Glob #{@glob} yielded no files" if files.empty?
+
+      files
+    end
+
+    def build_config(files)
+      files.to_h do |file|
+        basename = File.basename(file, File.extname(file))
+        [basename, Config.load_yaml_file(file)]
+      end
+    end
+
+    def write_built_file(built)
+      full_path = File.join(@config_dir, @file)
+      File.write(full_path, YAML.dump(built))
     end
   end
 end

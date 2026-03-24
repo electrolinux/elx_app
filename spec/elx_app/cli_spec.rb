@@ -267,7 +267,7 @@ module ElxApp
 
         expect(Process).to receive(:kill).with("TERM", pid).ordered
         expect(Process).to receive(:kill).with(0, pid).at_least(:once) # Check if still running
-        expect(Process).to receive(:kill).with("KILL", pid).and_raise(Errno::EPERM)
+        allow(Process).to receive(:kill).with("KILL", pid).and_raise(Errno::EPERM)
         expect(logger).to receive(:debug).with("Cleaning up 1 running processes")
         expect(logger).to receive(:debug).with("Sent SIGTERM to process #{pid}")
         expect(logger).to receive(:warn).with("No permission to force kill process #{pid}")

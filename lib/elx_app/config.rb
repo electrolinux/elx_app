@@ -20,9 +20,11 @@ module ElxApp
     attr_reader :settings, :plugins
 
     def loaders
-      @plugins.select do |_, info|
+      selected = @plugins.select do |_, info|
         info[:plugin].is_a?(FileLoaderPlugin)
-      end.transform_values { |info| info[:plugin].sub_config }
+      end
+
+      selected.transform_values { |info| info[:plugin].sub_config }
     end
 
     def to_h
@@ -247,19 +249,26 @@ module ElxApp
     def write_plugins(new_settings)
       @plugins.each do |key, plugin_info|
         plugin = plugin_info[:plugin]
-        if plugin.replace_in_settings?
-          current_value = navigate_keys(key.split("."), settings, nil)
-          plugin.write(key, current_value)
-        end
         spec = plugin_info[:spec]
-        prefix = plugin.class.prefix
 
-        # Update the settings with the plugin reference
-        keys = key.split(".")
-        last_key = keys.pop
-        current = keys.reduce(new_settings) { |h, k| h[k] ||= {} }
-        current[last_key] = prefix + spec
+        write_plugin_value(plugin, key)
+        set_plugin_reference(new_settings, key, plugin.class, spec)
       end
+    end
+
+    def write_plugin_value(plugin, key)
+      return unless plugin.replace_in_settings?
+
+      current_value = navigate_keys(key.split("."), settings, nil)
+      plugin.write(key, current_value)
+    end
+
+    def set_plugin_reference(new_settings, key, plugin_class, spec)
+      prefix = plugin_class.prefix
+      keys = key.split(".")
+      last_key = keys.pop
+      current = keys.reduce(new_settings) { |h, k| h[k] ||= {} }
+      current[last_key] = prefix + spec
     end
 
     def check_var_references(key)
@@ -289,17 +298,10 @@ module ElxApp
 
       filename = settings["configfile"]
 
-      begin
-        return true if File.writable?(filename)
-        return false if File.exist?(filename)
-      rescue Errno::ENOENT
-      end
+      return File.writable?(filename) if File.exist?(filename)
 
-      begin
-        return true if File.writable?(File.dirname(filename))
-      rescue Errno::ENOENT, Errno::ENOTDIR
-      end
-
+      File.writable?(File.dirname(filename))
+    rescue Errno::ENOENT, Errno::ENOTDIR, ArgumentError
       false
     end
   end

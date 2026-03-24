@@ -41,7 +41,7 @@ RSpec.describe ElxApp::ShareGemApp do
         filename = "elx_app-#{version}.gem.md"
         `rm #{filename}` if File.exist?(filename)
         app.run
-        expect(File.exist?(File.join(gempath, "#{filename}"))).to be true
+        expect(File.exist?(File.join(gempath, filename.to_s))).to be true
       end
     end
 
@@ -51,7 +51,7 @@ RSpec.describe ElxApp::ShareGemApp do
         `rm #{filename}` if File.exist?(filename)
         app.args = %w[lib]
         app.run
-        expect(File.exist?(File.join(gempath, "#{filename}"))).to be true
+        expect(File.exist?(File.join(gempath, filename.to_s))).to be true
       end
     end
   end

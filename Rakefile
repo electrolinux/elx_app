@@ -9,7 +9,16 @@ RSpec::Core::RakeTask.new(:spec) do |task|
 end
 
 require "rubocop/rake_task"
-RuboCop::RakeTask.new
+RuboCop::RakeTask.new do |task|
+  files = `git ls-files -z 2>/dev/null`.split("\x0")
+  patterns = files.select do |path|
+    path.end_with?(".rb") ||
+      path.end_with?(".rake") ||
+      path.end_with?(".gemspec") ||
+      path == "Rakefile"
+  end
+  task.patterns = patterns if patterns.any?
+end
 
 require "yard"
 YARD::Rake::YardocTask.new(:doc) do |task|

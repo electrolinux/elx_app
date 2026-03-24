@@ -151,7 +151,7 @@ module ElxApp
   #
   # @return [Logger] A logger that outputs to /dev/null
   def self.create_silent_logger
-    Logger.new("/dev/null")
+    Logger.new(File::NULL)
   end
 
   # Signals the application to exit with a specific status code.

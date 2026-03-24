@@ -16,16 +16,8 @@ RSpec.describe ElxApp::YamlShow do
   end
 
   it "display highlighted YAML representation" do
-    output = StringIO.new
-    $stdout = output
-
-    begin
+    expect do
       described_class.new(File.read("spec/support/yaml_spec.yml"))
-    ensure
-      $stdout = STDOUT
-    end
-
-    clean_output = output.string.gsub(/\e\[[\d;]*m/, "") # Remove ANSI escape codes
-    expect(clean_output).to match(/simple:.*Simple string/)
+    end.to output(/simple.*Simple string/).to_stdout
   end
 end

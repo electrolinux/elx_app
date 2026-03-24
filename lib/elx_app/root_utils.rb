@@ -25,24 +25,9 @@ module ElxApp
 
         puts Rainbow("Reloading application with sudo...").orangered
 
-        # Detect if we're using rbenv
-        using_rbenv = rbenv_detected?
-
-        # Get current working directory for rbenv context
         current_dir = Dir.pwd
 
-        # Detect bundle exec usage
-        via_bundle = !ENV["BUNDLE_BIN_PATH"].nil?
-
-        if using_rbenv && via_bundle
-          # Enhanced sudo command for rbenv + bundle exec
-          root_shell = detect_root_shell
-          cmdline = build_rbenv_sudo_command(root_shell, current_dir)
-        else
-          # Fallback to original logic
-          be = via_bundle ? "bundle exec" : ""
-          cmdline = "sudo #{be} #{$PROGRAM_NAME} #{ARGV.join(" ")}"
-        end
+        cmdline = build_sudo_command(current_dir)
 
         puts Rainbow("* about to run '#{cmdline}'...").red if ENV.fetch("APP_DEBUG", false)
         exec(cmdline)
@@ -56,6 +41,24 @@ module ElxApp
         !ENV["RBENV_VERSION"].nil? ||
           !ENV["RBENV_ROOT"].nil? ||
           !`which rbenv 2>/dev/null`.strip.empty?
+      end
+
+      def build_sudo_command(current_dir)
+        if rbenv_detected? && bundle_exec?
+          root_shell = detect_root_shell
+          build_rbenv_sudo_command(root_shell, current_dir)
+        else
+          build_basic_sudo_command
+        end
+      end
+
+      def bundle_exec?
+        !ENV["BUNDLE_BIN_PATH"].nil?
+      end
+
+      def build_basic_sudo_command
+        be = bundle_exec? ? "bundle exec" : ""
+        "sudo #{be} #{$PROGRAM_NAME} #{ARGV.join(" ")}"
       end
 
       # Detect root's shell
@@ -85,7 +88,8 @@ module ElxApp
                       end
 
         # Build the command
-        "sudo -i -u root #{shell} -c 'source #{config_file} && cd #{current_dir} && bundle exec #{$PROGRAM_NAME} #{ARGV.join(" ")}'"
+        "sudo -i -u root #{shell} -c " \
+          "'source #{config_file} && cd #{current_dir} && bundle exec #{$PROGRAM_NAME} #{ARGV.join(" ")}'"
       end
     end
 

@@ -28,7 +28,7 @@ RSpec.describe ElxApp::Plugin do
 
   describe "#initialize" do
     let(:subclass) { Class.new(described_class) { def self.prefix = "test:" } }
-    let(:config) { double("Config") }
+    let(:config) { instance_double(ElxApp::Config) }
     let(:key) { "some.key" }
 
     it "sets spec, config, and key" do
@@ -41,14 +41,14 @@ RSpec.describe ElxApp::Plugin do
 
   describe "#load" do
     it "requires subclasses to implement load" do
-      plugin = described_class.new("spec", double("Config"))
+      plugin = described_class.new("spec", instance_double(ElxApp::Config))
       expect { plugin.load("key") }.to raise_error(NotImplementedError, "Subclasses must implement load")
     end
   end
 
   describe "#write" do
     it "requires subclasses to implement write" do
-      plugin = described_class.new("spec", double("Config"))
+      plugin = described_class.new("spec", instance_double(ElxApp::Config))
       expect do
         plugin.write("key",
                      "value")
@@ -58,7 +58,7 @@ RSpec.describe ElxApp::Plugin do
 
   describe "#validate" do
     it "has an optional validate method" do
-      plugin = described_class.new("spec", double("Config"))
+      plugin = described_class.new("spec", instance_double(ElxApp::Config))
       expect { plugin.validate }.not_to raise_error
     end
   end

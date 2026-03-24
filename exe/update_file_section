@@ -49,19 +49,23 @@ class UpdateFileSection < ElxApp::Application
 
   def run
     validate
-    @display = ElxApp::Display.new # (level: options.output_level)
-    options.content == "-" ? "from STDIN" : options.content
-    # puts Rainbow("* #{options.app} file: #{args[0]}, section: #{options.section_name}, content: #{from}")
-    content = read_content
-    updater = ElxApp::FileSectionUpdater.new(
+    @display = ElxApp::Display.new
+    update_section
+  end
+
+  def update_section
+    updater = build_updater
+    updater.update
+    @display.info("Updated section '#{options.section}' in '#{args[0]}'", color: true)
+  end
+
+  def build_updater
+    ElxApp::FileSectionUpdater.new(
       file_path: args[0],
       section: options.section,
       prefix: options.prefix,
-      content: content
+      content: read_content
     )
-
-    updater.update
-    @display.info("Updated section '#{options.section}' in '#{args[0]}'", color: true)
   end
 
   def validate

@@ -8,8 +8,27 @@ AllCops:
   TargetRubyVersion: 3.2
   NewCops: enable
   Exclude:
-    - "__*/**/*"
-    - "bin/__*"
+    - "**/__*"
+    - "**/.__*"
+    - ".bundle/**/*"
+    - ".yardoc/**/*"
+    - "_yardoc/**/*"
+    - "coverage/**/*"
+    - "doc/**/*"
+    - "examples/**/*"
+    - "pkg/**/*"
+    - "spec/reports/**/*"
+    - "tmp/**/*"
+
+Metrics:
+  Exclude:
+    - "spec/**/*"
+    - "examples/**/*"
+
+Metrics/ClassLength:
+  Exclude:
+    - "lib/elx_app/config.rb"
+    - "lib/elx_app/options.rb"
 
 Style/StringLiterals:
   Enabled: true
@@ -19,6 +38,9 @@ Style/StringLiteralsInInterpolation:
   Enabled: true
   EnforcedStyle: double_quotes
 
+Style/Documentation:
+  Enabled: false
+
 RSpec/MessageSpies:
   Enabled: true
   EnforcedStyle: receive
@@ -26,3 +48,6 @@ RSpec/MessageSpies:
 RSpec/MultipleMemoizedHelpers:
   Enabled: true
   Max: 8
+
+RSpec/SpecFilePathFormat:
+  Enabled: false

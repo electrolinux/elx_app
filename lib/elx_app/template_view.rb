@@ -32,7 +32,7 @@ module ElxApp
     # end
 
     def method_missing(method, *, &)
-      if @config && @config.respond_to?(method)
+      if @config.respond_to?(method)
         @config.send(method, *, &)
       else
         super
@@ -40,7 +40,7 @@ module ElxApp
     end
 
     def respond_to_missing?(method, include_private = false)
-      (@config && @config.respond_to?(method, include_private)) || super
+      @config.respond_to?(method, include_private) || super
     end
   end
 end

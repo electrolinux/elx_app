@@ -14,7 +14,7 @@ RSpec.describe ElxApp::PathUtils do
   let(:tmpdir) { Dir.mktmpdir }
 
   after do
-    FileUtils.rm_rf(tmpdir) if Dir.exist?(tmpdir)
+    FileUtils.rm_rf(tmpdir)
   end
 
   describe "#path_readable?" do
@@ -49,7 +49,7 @@ RSpec.describe ElxApp::PathUtils do
       end
     end
 
-    context "infinite recursion detection" do
+    context "when infinite recursion is detected" do
       it "detects infinite recursion with circular symlinks" do
         # Use a more targeted approach - allow other calls but stub our specific path
         test_path = "/some/circular/path"
@@ -77,7 +77,7 @@ RSpec.describe ElxApp::PathUtils do
       end
     end
 
-    context "recursion depth limit" do
+    context "when recursion depth exceeds limit" do
       it "raises error when recursion depth exceeds limit" do
         # Create a deep directory structure that would exceed the limit
         tmpdir = Dir.mktmpdir
@@ -95,7 +95,7 @@ RSpec.describe ElxApp::PathUtils do
       end
     end
 
-    context "recursive parent directory check" do
+    context "when checking parent directory recursively" do
       it "checks parent directory when current path doesn't exist" do
         tmpdir = Dir.mktmpdir
         begin
@@ -117,8 +117,9 @@ RSpec.describe ElxApp::PathUtils do
       end
 
       it "returns false for Windows root" do
-        # Test Windows root detection
-        allow(instance).to receive(:is_filesystem_root?).and_return(true)
+        allow(File).to receive(:expand_path).and_call_original
+        allow(File).to receive(:expand_path).with("C:\\").and_return("C:\\")
+
         expect(instance.path_writable?("C:\\")).to be false
       end
     end

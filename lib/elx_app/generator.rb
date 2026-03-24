@@ -37,14 +37,7 @@ module ElxApp
       event = { template: @template, config: config, rendered: nil }
       broadcast(:before_render, event)
 
-      if event.fetch(:rendered).nil?
-        view = TemplateView.new(partials_path)
-        view.instance_variable_set(:@config, config)
-        config.settings.each { |k, v| view[k] = v }
-        rendered = view.render(@template)
-      else
-        rendered = event.fetch(:rendered)
-      end
+      rendered = event[:rendered] || render_default
 
       event = { rendered: rendered }
       broadcast(:after_render, event)
@@ -52,6 +45,13 @@ module ElxApp
     end
 
     private
+
+    def render_default
+      view = TemplateView.new(partials_path)
+      view.instance_variable_set(:@config, config)
+      config.settings.each { |k, v| view[k] = v }
+      view.render(@template)
+    end
 
     # Loads the template file
     # @param file [String] Path to the template file

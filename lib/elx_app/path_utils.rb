@@ -33,39 +33,17 @@ module ElxApp
     # @raise [Error] If the path is nil, empty, or contains invalid characters
     # @raise [ArgumentError] If maximum recursion depth is exceeded
     def path_writable?(path, visited = Set.new)
-      # Input validation
-      raise Error, "Invalid path (nil) given to '#{__method__}'" if path.nil?
-      raise Error, "Invalid path (empty) given to '#{__method__}'" if path.empty?
-      raise Error, "Invalid path (contains null bytes) given to '#{__method__}'" if path.include?("\0")
+      validate_path_input(path, __method__)
 
-      # Normalize the path to handle relative paths and resolve symlinks safely
-      begin
-        normalized_path = File.expand_path(path)
-      rescue ArgumentError => e
-        raise Error, "Invalid path format: #{e.message}"
-      end
+      normalized_path = expand_path_for_check(path)
+      track_visit!(visited, normalized_path)
 
-      # Prevent infinite recursion by tracking visited paths
-      if visited.include?(normalized_path)
-        raise Error, "Infinite recursion detected in path resolution for: #{normalized_path}"
-      end
+      return false if filesystem_root?(normalized_path)
+      return true if directory_writable?(normalized_path)
 
-      # Limit recursion depth as additional safety measure
-      raise Error, "Recursion depth limit exceeded while checking path: #{normalized_path}" if visited.size > 100
-
-      visited.add(normalized_path)
-
-      # Check if current path exists and is writable
-      return true if Dir.exist?(normalized_path) && File.writable?(normalized_path)
-
-      # Get parent directory
       parent_path = File.dirname(normalized_path)
+      return false if parent_path == normalized_path || filesystem_root?(parent_path)
 
-      # Stop recursion at filesystem root or when parent equals current path
-      # This handles both Unix ("/") and Windows ("C:\") root directories
-      return false if parent_path == normalized_path || is_filesystem_root?(parent_path)
-
-      # Recursively check parent directory
       path_writable?(parent_path, visited)
     end
 
@@ -168,9 +146,7 @@ module ElxApp
       return ENV.fetch("LOG_PATH", nil) if env_log_path?
       return "/var/log/#{app_name}" if Process.uid.zero?
 
-      path = File.join(Dir.home, ".log/#{app_name}")
-      ensure_writable_path(path)
-      path
+      File.join(Dir.home, "log", app_name)
     end
 
     private
@@ -186,15 +162,36 @@ module ElxApp
       raise Error, "Invalid #{context}: #{context} cannot contain null bytes" if path.include?("\0")
     end
 
+    def expand_path_for_check(path)
+      File.expand_path(path)
+    rescue ArgumentError => e
+      raise Error, "Invalid path format: #{e.message}"
+    end
+
+    def track_visit!(visited, normalized_path)
+      if visited.include?(normalized_path)
+        raise Error, "Infinite recursion detected in path resolution for: #{normalized_path}"
+      end
+      raise Error, "Recursion depth limit exceeded while checking path: #{normalized_path}" if visited.size > 100
+
+      visited.add(normalized_path)
+    end
+
+    def directory_writable?(path)
+      Dir.exist?(path) && File.writable?(path)
+    end
+
     # Checks if a path represents a filesystem root
     # @param path [String] The path to check
     # @return [Boolean] True if the path is a filesystem root
-    def is_filesystem_root?(path)
+    def filesystem_root?(path)
       return true if path == "/" # Unix root
       return true if path.match?(/^[A-Za-z]:\\?$/) # Windows root (C:\ or C:)
       return true if path == "\\" # Windows UNC root
 
       false
     end
+
+    alias is_filesystem_root? filesystem_root?
   end
 end

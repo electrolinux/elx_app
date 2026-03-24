@@ -19,13 +19,13 @@ def main
   options.define_options(parser)
   parser.parse!(ARGV)
 
-  logfile = (options.log_file || options.default_log) if options.log
+  logfile = options.log_file || options.default_log if options.log
   logger = if options.log
              Logger.new(logfile).tap do |l|
                l.level = options.log_level.is_a?(Integer) ? options.log_level : Logger.const_get(options.log_level)
              end
            else
-             Logger.new(STDOUT)
+             Logger.new($stdout)
            end
 
   logger.info("Running #{options.app}... token: #{"%08x" % rand(16**8)}")

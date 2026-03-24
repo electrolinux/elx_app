@@ -2,7 +2,7 @@
 
 require "spec_helper"
 
-RSpec.describe "Settings Merge" do
+RSpec.describe Hash do
   let(:defaults) { { "instance" => "default_instance" } }
   let(:settings) { { "instance" => "settings_instance" } }
 

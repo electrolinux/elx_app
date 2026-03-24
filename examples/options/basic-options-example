@@ -24,7 +24,7 @@ end
 
 def main
   options = ConfigOptions.new
-  app = BasicOptions.new(options: options)
+  BasicOptions.new(options: options)
 end
 
 main if $PROGRAM_NAME == __FILE__

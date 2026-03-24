@@ -12,10 +12,11 @@ module ElxApp
     def self.from(filename)
       data = String.new
       File.open(filename) do |f|
-        begin
+        loop do
           line = f.gets
-        end until line.nil? or line.match(/^__END__$/)
-        while line = f.gets
+          break if line.nil? || line.match(/^__END__$/)
+        end
+        while (line = f.gets)
           data << line
         end
       end

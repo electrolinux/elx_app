@@ -129,7 +129,7 @@ def example_integration
     puts "\nExecuting command: #{cmd}"
     exit_info = simulate_cli_operation(cmd)
 
-    if exit_info.status_code == 0
+    if exit_info.status_code.zero?
       puts "✓ Command succeeded"
     else
       puts "✗ Command failed: #{exit_info.message}"
@@ -140,7 +140,7 @@ def example_integration
 end
 
 # Run all examples
-if __FILE__ == $0
+if __FILE__ == $PROGRAM_NAME
   puts "ElxApp::ExitError Examples"
   puts "=" * 50
 
@@ -150,7 +150,7 @@ if __FILE__ == $0
   example_custom_error_handling
   example_integration
 
-  puts "\n" + ("=" * 50)
+  puts "\n#{"=" * 50}"
   puts "All examples completed!"
   puts "\nNote: In a real application (not in test mode),"
   puts "ElxApp.app_quit would actually exit the process."

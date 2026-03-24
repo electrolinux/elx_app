@@ -27,19 +27,20 @@ end
 
 RSpec.describe ElxApp::Generator do
   let(:tmpdir) { Dir.mktmpdir }
-  let(:config) { ElxApp::Config.new({ "foo" => { "bar" => "baz" }, "path" => tmpdir, "configfile" => "test.yml" }) }
-  let(:template_file) { File.join(tmpdir, "test.mustache") }
   let(:partials_dir) { File.join(tmpdir, "partials") }
-
-  before do
-    File.write(template_file, "Hello, {{foo.bar}} from {{path}}")
-  end
 
   after do
     FileUtils.rm_rf(tmpdir)
   end
 
   describe "#initialize" do
+    let(:config) { ElxApp::Config.new({ "foo" => { "bar" => "baz" }, "path" => tmpdir, "configfile" => "test.yml" }) }
+    let(:template_file) { File.join(tmpdir, "test.mustache") }
+
+    before do
+      File.write(template_file, "Hello, {{foo.bar}} from {{path}}")
+    end
+
     it "raises ArgumentError for invalid config" do
       expect { described_class.new(template_file: template_file, config: nil) }
         .to raise_error(ArgumentError, /Config must be an ElxApp::Config instance/)
@@ -74,6 +75,13 @@ RSpec.describe ElxApp::Generator do
   end
 
   describe "#render" do
+    let(:config) { ElxApp::Config.new({ "foo" => { "bar" => "baz" }, "path" => tmpdir, "configfile" => "test.yml" }) }
+    let(:template_file) { File.join(tmpdir, "test.mustache") }
+
+    before do
+      File.write(template_file, "Hello, {{foo.bar}} from {{path}}")
+    end
+
     it "renders the template with config data" do
       generator = described_class.new(template_file: template_file, config: config)
       expect(generator.render).to eq "Hello, baz from #{tmpdir}"
@@ -99,13 +107,11 @@ RSpec.describe ElxApp::Generator do
 
   describe "partials functionality" do
     let(:template_with_partial) { File.join(tmpdir, "main.mustache") }
-    let(:partial_content) { "Partial content: {{name}}" }
-    let(:partial_file) { File.join(partials_dir, "header.mustache") }
     let(:config_with_name) { ElxApp::Config.new({ "name" => "Test User", "title" => "Welcome" }) }
 
     before do
       FileUtils.mkdir_p(partials_dir)
-      File.write(partial_file, partial_content)
+      File.write(File.join(partials_dir, "header.mustache"), "Partial content: {{name}}")
       File.write(template_with_partial, "{{title}}\n{{>header}}")
     end
 

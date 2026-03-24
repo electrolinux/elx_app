@@ -31,7 +31,6 @@ module ElxApp
   end
 
   class ParseOptions < Options
-
     protected
 
     def selected_generics
