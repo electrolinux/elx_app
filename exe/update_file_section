@@ -9,7 +9,7 @@ require "stringio"
 require "elx_app"
 
 # Options class for this app
-class Options < ElxApp::BaseOptions
+class Options < ElxApp::Options
   attr_reader :section, :content, :display
   attr_accessor :prefix
 
