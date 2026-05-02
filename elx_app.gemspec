@@ -31,7 +31,10 @@ Gem::Specification.new do |spec|
     end
   end
   spec.bindir = "exe"
-  spec.executables = []
+  spec.executables = Dir.children(spec.bindir).select do |path|
+    full_path = File.join(spec.bindir, path)
+    File.file?(full_path) && !path.start_with?(".")
+  end
   spec.require_paths = ["lib"]
 
   spec.add_dependency "dotenv", "~> 3.1.8"
