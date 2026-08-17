@@ -1,5 +1,16 @@
 ## [Unreleased]
 
+## [0.5.0] - 2026-08-17
+
+- Make `Application` construction side-effect free; applications now start explicitly.
+- Raise `ExitError` from library code and leave process termination to executables.
+- Preserve `false` and `nil` configuration values and normalize public keys.
+- Separate configuration loading from `Config.create_for_file`.
+- Preserve raw plugin references for persistence and add plugin capabilities.
+- Secure command argument handling and `sudo` relaunching.
+- Run executable specs from the default Rake task.
+- Make packaged files and executables deterministic without requiring Git.
+
 ## [0.4.3] - 2025-10-22
 
 Fix the `ElxApp::Application.validate`

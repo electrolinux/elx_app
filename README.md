@@ -1,145 +1,138 @@
 # ElxApp
 
-A simple gem to be used as a framework when creating a new ruby CLI application
+ElxApp is a small Ruby framework for command-line applications. It provides a predictable application lifecycle, reusable options, YAML configuration with plugins, command execution, formatted output, prompts, and file-generation helpers.
+
+ElxApp 0.5 requires Ruby 3.2 or newer.
 
 ## Installation
 
-Add this line to your application's `Gemfile`:
+Add the gem from your configured source:
+
+```ruby
+gem "elx_app", "~> 0.5"
+```
+
+Then run `bundle install`.
+
+For the private development repository, use its Git remote if you have access:
 
 ```ruby
 gem "elx_app", git: "git@git-ha:elx_app.git", branch: "master"
 ```
 
-then execute 
-```sh
-bundle install
-```
+## A minimal application
 
-## Usage
+Subclass `ElxApp::Application` and implement `run`. Construction does not execute the application; call `start` explicitly at the executable boundary.
 
-Let's say you created a new gem called `my_tools`, with a basic gem folder structure:
-```
-my_tools
-├── bin
-│   ├── console
-│   └── setup
-├── exe
-├── lib
-│   ├── my_tools
-│   │   └── version.rb
-│   └── my_tools.rb
-└── spec
-    ├── my_tools_spec.rb
-    ├── spec_helpers.rb
-    └── unit
-```
-
-In following descriptions, the first level `my_tools` folder won't be stated each time,
-as it is your gem root folder, from where you look at your gem content.
-
-### Creating a new `hello` App
-
-This `hello` app will be in `exe/hello`
-
-#### Extends the gem Config if you need a customized config
-
-`lib/my_tools/hello_config.rb`:
-```
-# frozen_string_literal: true
-
-require "my_tools/config"
-
-module MyTools
-  # Specialized config for hello app
-  class HelloConfig < ElxApp::Config
-    # your HelloConfig code here...
-  end
-end
-```
-
-#### Extends the gem Options if you need a customized options
-
-`lib/my_tools/hello_options.rb`:
-```
-# frozen_string_literal: true
-
-require "my_tools/options"
-
-module MyTools
-  # Specialized options for hello app
-  class HelloOptions < ElxApp::Options
-    # your HelloOptions code here...
-  end
-end
-
-```
-
-### Extend the gem App when creating a new app:
-
-#### Either in a `lib/my_tools/hello_app.rb`:
-```
-# frozen_string_literal: true
-
-require "my_tools/options"
-
-module MyTools
-  # HelloApp application description
-  class HelloApp < ElxApp::App
-    # your HelloApp code here...
-  end
-end
-```
-
-#### Or directly in your app code:
-
-`exe/hello`:
-```
+```ruby
 #!/usr/bin/env ruby
+# frozen_string_literal: true
 
-require "lib/my_tools/app"
+require "elx_app"
 
-module MyTools
-  # HelloApp application description
-  class HelloApp < MyApp::App
-    # your HelloApp code here...
+class HelloApp < ElxApp::Application
+  def run
+    puts "Hello #{args.first || 'world'}"
   end
 end
-
-ME = File.basename $PROGRAM_NAME
-VERSION = MyTools::VERSION
 
 def main
-  app_options = MyTools::HelloOptions.new(app: ME, version: VERSION)
-  app = MyTools::HelloApp.new(options: app_options)
-  app.on_parse do |_o, options, args|
-    options.load_default_config unless options.config
-    raise "Missing a config file" unless options.config
-
-    app.setup(args)
-  end
-  app.parse(ARGV)
-  app.run
-rescue StandardError => e
-  app.logger&.error("Error: #{e.message}")
-  puts e.message
-  quit(status: false)
+  options = ElxApp::Options.new(
+    app: File.basename($PROGRAM_NAME),
+    version: "1.0.0",
+    usage: "Say hello\nUsage: hello [options] [name]"
+  )
+  HelloApp.new(options: options).start(ARGV)
+rescue ElxApp::ExitError => e
+  warn(e.formatted_message) if e.formatted_message
+  exit(e.status_code)
+rescue ElxApp::Error => e
+  warn(e.message)
+  exit 1
 end
 
 main if $PROGRAM_NAME == __FILE__
-
 ```
 
+`start` performs option parsing, broadcasts the `parsed` event, validates logging and configuration, then calls `run`.
+
+## Custom options
+
+Application-specific options can be declared with `OptionParser`:
+
+```ruby
+class HelloOptions < ElxApp::Options
+  attr_reader :greeting
+
+  def define_app_options(parser)
+    parser.on("--greeting TEXT", "Greeting to display") do |text|
+      @greeting = text
+    end
+  end
+end
+```
+
+Generic output, logging, and configuration options are enabled by default. Override `selected_generics` to select a subset.
+
+## Configuration
+
+Load an existing YAML file explicitly:
+
+```ruby
+config = ElxApp::Config.from_file("config.yml")
+config.get("server.port", 8080)
+config.set("server.port", 9000)
+config.write
+```
+
+`from_file` raises `ElxApp::ConfigFileNotFoundError` when the file is missing. To prepare a new configuration, use the separate creation API:
+
+```ruby
+config = ElxApp::Config.create_for_file("new-config.yml")
+config.set("server.port", 9000)
+config.write
+```
+
+Configuration plugins are selected by value prefixes:
+
+```yaml
+database: file:database.yml
+secret: readfile:/run/secrets/password
+message: "vars:Hello {user.name}"
+inventory: builder:hosts/*.yml
+```
+
+- `file:` loads a YAML section from another file and supports writes.
+- `readfile:` reads a text file and is read-only.
+- `vars:` interpolates configuration keys and is read-only.
+- `builder:` builds a mapping from matching YAML files and is read-only.
+
+`config.to_h` returns resolved settings. `config.to_raw_h` returns the canonical representation used for persistence, including plugin references.
+
+## Included executables
+
+- `create_app` generates an ElxApp-based application skeleton.
+- `gem_to_markdown` exports gem sources to Markdown.
+- `update_file_section` replaces a marked section in a text file.
 
 ## Development
 
-After checking out the repo, run `bin/setup` to install dependencies. Then, run `rake spec` to run the tests. You can also run `bin/console` for an interactive prompt that will allow you to experiment.
+Install dependencies and run all checks:
 
-To install this gem onto your local machine, run `bundle exec rake install`. To release a new version, update the version number in `version.rb`, and then run `bundle exec rake release`, which will create a git tag for the version, push git commits and the created tag, and push the `.gem` file to [rubygems.org](https://rubygems.org).
+```sh
+bin/setup
+bundle exec rake
+```
 
-## Contributing
+Run the complete RSpec suite directly with `bundle exec rspec`.
 
-Bug reports and pull requests are welcome on GitHub at https://github.com/[USERNAME]/elx_app.
+Build and inspect the gem with:
+
+```sh
+gem build elx_app.gemspec
+gem contents ./elx_app-*.gem
+```
 
 ## License
 
-The gem is available as open source under the terms of the [MIT License](https://opensource.org/licenses/MIT).
+ElxApp is available under the MIT License. See `LICENSE.txt`.

@@ -9,32 +9,18 @@ Gem::Specification.new do |spec|
   spec.email = ["electrolinux@gmail.com"]
 
   spec.summary = "A simple gem to create a CLI application tailored to my needs."
-  # spec.description = "TODO: Write a longer description or delete this line."
-  # spec.homepage = "TODO: Put your gem's website or public repo URL here."
+  spec.description = "A small framework for option parsing, YAML configuration, plugins, " \
+                     "and reusable Ruby CLI utilities."
   spec.license = "MIT"
   spec.required_ruby_version = ">= 3.2.0"
 
   spec.metadata["allowed_push_host"] = "https://gemstash.oclane.net/private"
 
-  # spec.metadata["homepage_uri"] = spec.homepage
-  # spec.metadata["source_code_uri"] = "TODO: Put your gem's public repo URL here."
-  # spec.metadata["changelog_uri"] = "TODO: Put your gem's CHANGELOG.md URL here."
-
   spec.metadata["rubygems_mfa_required"] = "true"
 
-  # Specify which files should be added to the gem when it is released.
-  # The `git ls-files -z` loads the files in the RubyGem that have been added into git.
-  spec.files = Dir.chdir(__dir__) do
-    `git ls-files -z`.split("\x0").reject do |f|
-      (File.expand_path(f) == __FILE__) ||
-        f.start_with?(*%w[bin/ test/ spec/ features/ .git appveyor Gemfile])
-    end
-  end
+  spec.files = File.readlines(File.join(__dir__, "Manifest.txt"), chomp: true).reject(&:empty?)
   spec.bindir = "exe"
-  spec.executables = Dir.children(spec.bindir).select do |path|
-    full_path = File.join(spec.bindir, path)
-    File.file?(full_path) && !path.start_with?(".")
-  end
+  spec.executables = %w[create_app gem_to_markdown update_file_section]
   spec.require_paths = ["lib"]
 
   spec.add_dependency "dotenv", "~> 3.1.8"

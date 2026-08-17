@@ -48,25 +48,18 @@ def example_exception_handling
   end
 end
 
-# Example 3: Using app_quit method (safe in test environment)
+# Example 3: Using app_quit without terminating from library code
 def example_app_quit
   puts "\n=== Example 3: Using app_quit Method ==="
 
-  # Set test environment to prevent actual exit
-  original_env = ENV.fetch("APP_ENV", nil)
-  ENV["APP_ENV"] = "test"
-
-  begin
+  [
+    [0, "Operation completed successfully"],
+    [1, "Operation failed"]
+  ].each do |status_code, message|
     puts "Calling app_quit with success status..."
-    ElxApp.app_quit(status_code: 0, message: "Operation completed successfully")
-    puts "app_quit returned (didn't exit because we're in test mode)"
-
-    puts "\nCalling app_quit with error status..."
-    ElxApp.app_quit(status_code: 1, message: "Operation failed")
-    puts "app_quit returned (didn't exit because we're in test mode)"
-  ensure
-    # Restore original environment
-    ENV["APP_ENV"] = original_env
+    ElxApp.app_quit(status_code: status_code, message: message)
+  rescue ElxApp::ExitError => e
+    puts "Caught exit request with code #{e.status_code}: #{e.message}"
   end
 end
 
@@ -74,7 +67,7 @@ end
 def example_custom_error_handling
   puts "\n=== Example 4: Custom Error Handling ==="
 
-  def process_file(filename)
+  process_file = lambda do |filename|
     return true if filename == "valid.txt"
 
     case filename
@@ -92,7 +85,7 @@ def example_custom_error_handling
   files = ["valid.txt", "missing.txt", "permission.txt", "corrupt.txt", "unknown.txt"]
 
   files.each do |file|
-    result = process_file(file)
+    result = process_file.call(file)
     puts "✓ Successfully processed #{file}" if result
   rescue ElxApp::ExitError => e
     puts "✗ Failed to process #{file}:"
@@ -106,7 +99,7 @@ def example_integration
   puts "\n=== Example 5: Integration Example ==="
 
   # Simulate a CLI application that might need to exit
-  def simulate_cli_operation(command)
+  simulate_cli_operation = lambda do |command|
     case command
     when "help"
       puts "Available commands: help, version, process, invalid"
@@ -127,7 +120,7 @@ def example_integration
 
   commands.each do |cmd|
     puts "\nExecuting command: #{cmd}"
-    exit_info = simulate_cli_operation(cmd)
+    exit_info = simulate_cli_operation.call(cmd)
 
     if exit_info.status_code.zero?
       puts "✓ Command succeeded"
@@ -152,6 +145,5 @@ if __FILE__ == $PROGRAM_NAME
 
   puts "\n#{"=" * 50}"
   puts "All examples completed!"
-  puts "\nNote: In a real application (not in test mode),"
-  puts "ElxApp.app_quit would actually exit the process."
+  puts "\nAn executable should translate ExitError into Kernel#exit."
 end

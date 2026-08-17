@@ -28,7 +28,7 @@ def main
              Logger.new($stdout)
            end
 
-  logger.info("Running #{options.app}... token: #{"%08x" % rand(16**8)}")
+  logger.info("Running #{options.app}... token: #{format("%08x", rand(16**8))}")
   display(logger, logfile) if logfile
 end
 
