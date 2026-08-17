@@ -209,6 +209,38 @@ RSpec.describe ElxApp::Config do
     end
   end
 
+  describe "configuration file intent" do
+    it "requires an existing file when loading" do
+      missing = File.join(cfg_path, "missing.yml")
+
+      expect { described_class.from_file(missing) }
+        .to raise_error(ElxApp::ConfigFileNotFoundError)
+    end
+
+    it "prepares a new file only through the explicit creation API" do
+      filename = File.join(cfg_path, "new.yml")
+
+      created = described_class.create_for_file(filename)
+
+      expect(created.get("configfile")).to eq(filename)
+      expect(File.exist?(filename)).to be false
+    end
+  end
+
+  describe "defaults" do
+    it "deeply merges nested application defaults" do
+      config_class = Class.new(described_class) do
+        def default_settings
+          { "server" => { "host" => "localhost", "port" => 80 } }
+        end
+      end
+
+      merged = config_class.new({ "server" => { "port" => 8080 } })
+
+      expect(merged.get("server")).to eq({ "host" => "localhost", "port" => 8080 })
+    end
+  end
+
   describe "#set" do
     it "sets nested keys" do
       config.set("foo.baz", "qux")
@@ -346,6 +378,11 @@ RSpec.describe ElxApp::Config do
     describe "vars: plugin" do
       it "interpolates variables correctly" do
         expect(cfg.get("vars_key")).to eq "Hello there"
+      end
+
+      it "keeps the persisted plugin reference canonical" do
+        expect(cfg.to_raw_h["vars_key"]).to eq "vars:Hello {world}"
+        expect(cfg.to_h["vars_key"]).to eq "Hello there"
       end
     end
 

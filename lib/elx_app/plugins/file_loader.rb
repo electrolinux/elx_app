@@ -55,6 +55,10 @@ module ElxApp
       true
     end
 
+    def writable?
+      true
+    end
+
     def sub_config
       @loader
     end

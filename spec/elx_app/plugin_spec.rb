@@ -62,4 +62,13 @@ RSpec.describe ElxApp::Plugin do
       expect { plugin.validate }.not_to raise_error
     end
   end
+
+  describe "capabilities" do
+    let(:plugin) { described_class.new("spec", instance_double(ElxApp::Config)) }
+
+    it "is read-only and has no nested config by default" do
+      expect(plugin.writable?).to be false
+      expect(plugin.sub_config).to be_nil
+    end
+  end
 end

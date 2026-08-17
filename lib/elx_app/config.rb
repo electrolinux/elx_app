@@ -17,18 +17,21 @@ module ElxApp
     extend PathUtils
     include ConfigKeyNavigation
 
-    attr_reader :settings, :plugins
+    attr_reader :settings, :plugins, :raw_settings
 
     def loaders
-      selected = @plugins.select do |_, info|
-        info[:plugin].is_a?(FileLoaderPlugin)
-      end
-
-      selected.transform_values { |info| info[:plugin].sub_config }
+      @plugins.filter_map do |key, info|
+        sub_config = info[:plugin].sub_config
+        [key, sub_config] if sub_config
+      end.to_h
     end
 
     def to_h
       @settings
+    end
+
+    def to_raw_h
+      deep_copy(@raw_settings)
     end
 
     VAR_CONFIGFILE = "configfile"
@@ -39,7 +42,8 @@ module ElxApp
     # @param app [String] Application name (default: derived from $PROGRAM_NAME).
     # @return [Config] A new Config instance.
     def initialize(settings = {}, app: nil)
-      @settings = merge_settings(settings)
+      @raw_settings = merge_settings(settings)
+      @settings = deep_copy(@raw_settings)
       @app = app || File.basename($PROGRAM_NAME, File.extname($PROGRAM_NAME))
       @plugins = {}
       @readers = {}
@@ -48,9 +52,7 @@ module ElxApp
     end
 
     def merge_settings(settings)
-      return settings || {} if default_settings.empty?
-
-      default_settings.merge(settings || {})
+      deep_merge(deep_copy(default_settings), deep_copy(settings || {}))
     end
 
     # Allow the class to provide it's own default settings
@@ -59,18 +61,20 @@ module ElxApp
       {}
     end
 
-    def self.from_file(cfg_file, app: nil, must_exist: false)
-      validate_file_access(cfg_file, must_exist)
-      return new_from_file(cfg_file, app: app) unless file_accessible?(cfg_file)
-
+    def self.from_file(cfg_file, app: nil)
+      validate_file_access(cfg_file)
       build_config_from_yaml(cfg_file, app: app)
     end
 
-    def self.new_from_file(filename, app: nil)
+    def self.create_for_file(filename, app: nil)
       ensure_writable_file(filename)
       new({}, app: app).tap do |cfg|
         cfg.set("configfile", filename)
       end
+    end
+
+    class << self
+      alias new_from_file create_for_file
     end
 
     def key?(key)
@@ -119,21 +123,11 @@ module ElxApp
     def set(key, value)
       key = normalize_key(key)
       plugin_key = find_plugin_key(key)
-      if plugin_key
-        plugin_info = @plugins[plugin_key]
-        if plugin_info[:plugin].is_a?(ElxApp::BuilderPlugin)
-          raise Error, "Builder key '#{plugin_key}' can't be modified"
-        end
+      return set_plugin_value(plugin_key, key, value) if plugin_key
 
-        plugin_info[:plugin].write(key, value)
-        # Update the settings with the new value
-        keys = key.to_s.split(".")
-        navigate_and_set(keys, settings, value)
-        return value
-      end
-
-      keys = key.to_s.split(".")
-      navigate_and_set(keys, settings, value)
+      navigate_and_set(key.split("."), settings, value)
+      navigate_and_set(key.split("."), @raw_settings, value)
+      value
     end
 
     def delete(key)
@@ -146,22 +140,21 @@ module ElxApp
 
       keys = key.to_s.split(".")
       delete_key(keys, settings)
+      delete_key(key.split("."), @raw_settings)
     end
 
     def write
       raise Error, "Config is missing a valid (writable) '#{VAR_CONFIGFILE}' entry." unless writable_configfile?
 
       begin
-        new_settings = settings.dup
-        write_plugins(new_settings)
-        File.write(settings[VAR_CONFIGFILE], YAML.dump(new_settings))
+        File.write(settings[VAR_CONFIGFILE], YAML.dump(@raw_settings))
       rescue Errno::EACCES => e
         raise "Cannot write to config file '#{settings[VAR_CONFIGFILE]}': #{e.message}"
       end
     end
 
-    def self.validate_file_access(cfg_file, must_exist)
-      return unless must_exist && !file_accessible?(cfg_file)
+    def self.validate_file_access(cfg_file)
+      return if file_accessible?(cfg_file)
 
       raise ConfigFileNotFoundError, "File '#{cfg_file}' not found or unreadable"
     end
@@ -186,6 +179,36 @@ module ElxApp
     end
 
     private
+
+    def deep_copy(value)
+      case value
+      when Hash
+        value.transform_values { |item| deep_copy(item) }
+      when Array
+        value.map { |item| deep_copy(item) }
+      else
+        value
+      end
+    end
+
+    def deep_merge(base, overrides)
+      base.merge(overrides) do |_key, previous, replacement|
+        if previous.is_a?(Hash) && replacement.is_a?(Hash)
+          deep_merge(previous, replacement)
+        else
+          replacement
+        end
+      end
+    end
+
+    def set_plugin_value(plugin_key, key, value)
+      plugin = @plugins.fetch(plugin_key).fetch(:plugin)
+      raise Error, "Plugin key '#{plugin_key}' can't be modified" unless plugin.writable?
+
+      plugin.write(key, value)
+      navigate_and_set(key.split("."), settings, value)
+      value
+    end
 
     def normalize_key(key)
       normalized = key.to_s
@@ -242,9 +265,7 @@ module ElxApp
         keys = key.to_s.split(".")
         navigate_and_set(keys, settings, value)
       end
-      return unless plugin.is_a?(ReaderPlugin)
-
-      @readers[key] = true
+      @readers[key] = true unless plugin.writable?
     end
 
     def find_plugin_key(key)

@@ -46,6 +46,16 @@ module ElxApp
       raise NotImplementedError, "Subclasses must implement write (or raise if read-only)"
     end
 
+    # Whether this plugin accepts writes through Config#set.
+    def writable?
+      false
+    end
+
+    # Optional nested configuration exposed by loader plugins.
+    def sub_config
+      nil
+    end
+
     # Optional validation before loading.
     # @return [void]
     def validate
