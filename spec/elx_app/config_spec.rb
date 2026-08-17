@@ -169,6 +169,23 @@ RSpec.describe ElxApp::Config do
       expect(config.get("missing", "default")).to eq "default"
     end
 
+    it "preserves false and nil values for existing keys" do
+      config = described_class.new({ "disabled" => false, "empty" => nil })
+
+      expect(config.get("disabled", true)).to be false
+      expect(config.get("empty", "default")).to be_nil
+    end
+
+    it "accepts symbol keys when plugins are registered" do
+      config = described_class.new({ "name" => "Ruby", "message" => "vars:Hello {name}" })
+
+      expect(config.get(:message)).to eq "Hello Ruby"
+    end
+
+    it "rejects malformed keys" do
+      expect { config.get("foo..bar") }.to raise_error(ElxApp::InvalidKeyError)
+    end
+
     context "when no default value given" do
       it "returns nil for missing keys" do
         expect(config.get("missing")).to be_nil

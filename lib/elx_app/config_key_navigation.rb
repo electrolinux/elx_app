@@ -10,34 +10,34 @@ module ElxApp
   # Module for handling nested key navigation and assignment
   #
   module ConfigKeyNavigation
+    MISSING = Object.new.freeze
+
     private
 
     def navigate_keys(keys, current, default)
       keys.each do |key|
         next_value = access_key(key, current)
-        return default unless next_value
+        return default if next_value.equal?(MISSING)
 
         current = next_value
       end
-      current.nil? ? default : current
+      current
     end
 
     def access_key(key, current)
       case current
       when Array
-        return unless key.match?(/\A\d+\z/)
+        return MISSING unless key.match?(/\A\d+\z/)
 
-        current[key.to_i] if key.to_i < current.length
+        current.fetch(key.to_i, MISSING)
       when Hash
-        current[key] if current.key?(key)
+        current.fetch(key, MISSING)
       else
         raise InvalidKeyError, "Cannot access '#{key}' in #{current.class}"
       end
     end
 
     def navigate_and_set(keys, current, value)
-      raise InvalidKeyError, "Cannot write readonly key: '#{keys}'" if @readers.key?(keys)
-
       last_key = keys.pop
       keys.each do |key|
         current = access_or_create_container(key, current, keys.join("."))

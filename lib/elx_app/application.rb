@@ -150,7 +150,7 @@ module ElxApp
     # @param message [String, nil] Error message
     # @param status_code [Integer] Exit status code (default: 0)
     # @return [void]
-    def exit_parser(parser, message: nil, status_code: 0)
+    def exit_parser(parser, message: nil, status_code: 1)
       puts Rainbow(message).red.bright if message
       @logger&.warn("Application quit during `parse`: #{message}") if message
       puts parser

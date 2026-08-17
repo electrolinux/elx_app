@@ -100,6 +100,7 @@ module ElxApp
     # @return [Object, nil] The value or default if key is missing.
     # @raise [InvalidKeyError] If the key cannot be accessed in the settings structure.
     def get(key, default = nil)
+      key = normalize_key(key)
       plugin_key = find_plugin_key(key)
       if plugin_key
         plugin_info = @plugins[plugin_key]
@@ -116,6 +117,7 @@ module ElxApp
     end
 
     def set(key, value)
+      key = normalize_key(key)
       plugin_key = find_plugin_key(key)
       if plugin_key
         plugin_info = @plugins[plugin_key]
@@ -135,6 +137,7 @@ module ElxApp
     end
 
     def delete(key)
+      key = normalize_key(key)
       # Check if key is referenced by any vars_loader
       check_var_references(key)
 
@@ -183,6 +186,15 @@ module ElxApp
     end
 
     private
+
+    def normalize_key(key)
+      normalized = key.to_s
+      if normalized.empty? || normalized.start_with?(".") || normalized.end_with?(".") || normalized.include?("..")
+        raise InvalidKeyError, "Invalid configuration key: '#{key}'"
+      end
+
+      normalized
+    end
 
     def register_default_plugins
       register_plugin(ElxApp::FileLoaderPlugin)

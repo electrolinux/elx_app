@@ -196,7 +196,6 @@ module ElxApp
   autoload :Prompt, "elx_app/prompt"
   autoload :ReaderPlugin, "elx_app/plugins/reader"
   autoload :RootUtils, "elx_app/root_utils"
-  autoload :Structs, "elx_app/structs"
   autoload :TemplateView, "elx_app/template_view"
   autoload :TextFiles, "elx_app/text_files"
   autoload :VarsLoaderPlugin, "elx_app/plugins/vars_loader"
