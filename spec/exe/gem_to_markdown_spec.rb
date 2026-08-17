@@ -9,7 +9,7 @@ load File.join(__dir__, "../../exe/gem_to_markdown")
 RSpec.describe ElxApp::ShareGemApp do
   let(:tmpdir) { Dir.mktmpdir }
   let(:options) { ElxApp::AppOptions.new(usage: "Test gem_to_markdown") }
-  let(:app) { described_class.new(options: options, auto_start: false) }
+  let(:app) { described_class.new(options: options) }
   let(:version) { ElxApp::VERSION }
   let(:gempath) { File.expand_path(".") }
 

@@ -90,9 +90,13 @@ end
 
 def main
   options = Options.new
-  UpdateFileSection.new(options: options)
+  UpdateFileSection.new(options: options).start(ARGV)
+rescue ElxApp::ExitError => e
+  warn(e.formatted_message) if e.formatted_message
+  exit(e.status_code)
 rescue StandardError => e
-  ElxApp.app_quit(status_code: 1, message: e.message)
+  warn Rainbow(e.message).red.bright
+  exit 1
 end
 
 main if $PROGRAM_NAME == __FILE__

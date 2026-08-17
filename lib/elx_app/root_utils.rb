@@ -19,10 +19,11 @@ module ElxApp
       # @param options [ElxApp::Options, nil] Options instance
       # @param logger [Logger, nil] Logger instance
       # @param config [ElxApp::Config, nil] Config instance
-      # @param auto_start [Boolean] Whether to automatically call start (default: true)
       # @return [Application]
-      def ensure_root_app(options: nil, logger: nil, config: nil, auto_start: true)
-        return new(options: options, logger: logger, config: config, auto_start: auto_start) if Process.uid.zero?
+      def ensure_root_app(options: nil, logger: nil, config: nil, argv: ARGV)
+        if Process.uid.zero?
+          return new(options: options, logger: logger, config: config).tap { |instance| instance.start(argv) }
+        end
 
         puts Rainbow("Reloading application with sudo...").orangered
 

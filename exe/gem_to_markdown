@@ -119,7 +119,10 @@ def main
   app = File.basename(__FILE__)
   usage = "Create mardown representation of gem\nUsage: #{app} [options] <arg>"
   options = ElxApp::AppOptions.new(usage: usage)
-  ElxApp::ShareGemApp.new(options: options)
+  ElxApp::ShareGemApp.new(options: options).start(ARGV)
+rescue ElxApp::ExitError => e
+  warn(e.formatted_message) if e.formatted_message
+  exit(e.status_code)
 end
 
 main if $PROGRAM_NAME == __FILE__

@@ -75,15 +75,15 @@ RSpec.describe ElxApp::Application do
       expect(app.args).to eq([])
     end
 
-    it "does not call start when auto_start is false" do
-      expect(app).not_to receive(:start)
-      described_class.new(options: options, auto_start: false)
+    it "does not start the application while constructing it" do
+      expect_any_instance_of(described_class).not_to receive(:start)
+      described_class.new(options: options)
     end
   end
 
   describe "#options_class" do
     it "uses Options class by default" do
-      app = described_class.new(auto_start: false)
+      app = described_class.new
       expect(app.options).to be_a(ElxApp::Options)
     end
   end
@@ -96,42 +96,45 @@ RSpec.describe ElxApp::Application do
 
     it "broadcasts parsed event with block subscriber" do
       called = false
+      allow(app).to receive(:run)
       app.on(:parsed) do |*args|
         _, _, args = args
         called = args
       end
-      app.parse(["arg1"])
+      app.start(["arg1"])
       expect(called).to eq(["arg1"])
     end
 
     it "broadcasts parsed event with method subscriber" do
       custom_app = Class.new(described_class) do
+        def run; end
+
         def parsed(*args)
           _, _, args = args
           @called = args
         end
       end.new(options: options)
 
-      custom_app.subscribe(custom_app)
-      custom_app.parse(["arg1"])
+      custom_app.start(["arg1"])
       expect(custom_app.instance_variable_get(:@called)).to eq(["arg1"])
     end
 
     # TODO: fix
     it "calls multiple parsed subscribers" do
       custom_app = Class.new(described_class) do
+        def run; end
+
         def parsed(*args)
           _, _, args = args
           @custom_called = args
         end
       end.new(options: options)
 
-      custom_app.subscribe(custom_app)
       custom_app.on(:parsed) do |*args|
         _, _, args = args
         custom_app.instance_variable_set(:@block_called, args)
       end
-      custom_app.parse(["arg1"])
+      custom_app.start(["arg1"])
       expect(custom_app.instance_variable_get(:@custom_called)).to eq(["arg1"])
       expect(custom_app.instance_variable_get(:@block_called)).to eq(["arg1"])
     end
@@ -141,11 +144,13 @@ RSpec.describe ElxApp::Application do
       app = described_class.new(options: options)
 
       argv = %w[--config-file /invalid.yml]
-      expect { app.parse(argv) }.to output(/Invalid config_file:/).to_stdout
+      expect { app.parse(argv) }.to raise_error(ElxApp::ExitError) { |error| expect(error.status_code).to eq(1) }
+        .and output(/Invalid config_file:/).to_stdout
     end
 
     it "exits cleanly with help message for -h" do
-      expect { app.parse(["-h"]) }.to output(/Test app/).to_stdout
+      expect { app.parse(["-h"]) }.to raise_error(ElxApp::ExitError) { |error| expect(error.status_code).to eq(0) }
+        .and output(/Test app/).to_stdout
     end
 
     it "exits cleanly with help message for -h with parsed subscribers" do
@@ -156,20 +161,20 @@ RSpec.describe ElxApp::Application do
         end
       end.new(options: options)
 
-      custom_app.subscribe(custom_app)
       custom_app.on(:parsed) do |*args|
         _, _, args = args
         custom_app.instance_variable_set(:@block_called, args)
       end
-      expect { custom_app.parse(["-h"]) }.to output(/Test app/).to_stdout
-      expect(custom_app.instance_variable_get(:@custom_called)).to eq []
-      expect(custom_app.instance_variable_get(:@block_called)).to eq []
+      expect { custom_app.start(["-h"]) }.to raise_error(ElxApp::ExitError)
+        .and output(/Test app/).to_stdout
+      expect(custom_app.instance_variable_get(:@custom_called)).to be_nil
+      expect(custom_app.instance_variable_get(:@block_called)).to be_nil
     end
 
-    it "catch StandardError and call exit_parser" do
+    it "lets subscriber errors propagate without presenting them as parser errors" do
       ppApp = ParsedApp.new
-      ppApp.subscribe(ppApp)
-      expect { ppApp.parse([]) }.to output(/Error in parsed/).to_stdout
+      expect { ppApp.start([]) }.to raise_error(ElxApp::Error, "Error in parsed")
+        .and output("").to_stdout
     end
   end
 
@@ -216,10 +221,10 @@ RSpec.describe ElxApp::Application do
     context "when an ElxApp::Error is raised" do
       it "prints error message and quits" do
         # expect(Rainbow).to receive(:call).with("Error: Test error").and_call_original
-        expect(ElxApp).to receive(:app_quit)
         allow_any_instance_of(described_class).to receive(:initialize).and_raise(ElxApp::Error, "Test error")
 
-        described_class.ensure_app(described_class)
+        expect { described_class.ensure_app(described_class) }
+          .to raise_error(ElxApp::ExitError) { |error| expect(error.status_code).to eq(1) }
       end
     end
   end
@@ -231,22 +236,23 @@ RSpec.describe ElxApp::Application do
   end
 
   describe "#app_quit" do
-    it "call ElxApp.app_quit" do
-      expect { app.app_quit(status_code: 0, message: "Bye") }.to output(/Bye/).to_stderr
+    it "raises an ExitError for the executable boundary" do
+      expect { app.app_quit(status_code: 0, message: "Bye") }
+        .to raise_error(ElxApp::ExitError, "Bye") { |error| expect(error.status_code).to eq(0) }
     end
   end
 
   describe "#start" do
     it "call parse, validate and run" do
       started = StartedApp.new
-      expect { started.start }.to output(/StartedApp run/).to_stdout
+      expect { started.start([]) }.to output(/StartedApp run/).to_stdout
     end
   end
 
   describe "#cached_config" do
     it "return existing config" do
       spyConfig = SpyConfigApp.new
-      spyConfig.start
+      spyConfig.start([])
       expect(spyConfig.show_cached_config).to eq(spyConfig.config)
     end
   end
@@ -254,7 +260,7 @@ RSpec.describe ElxApp::Application do
   describe "#load_and_log_config" do
     it "load given config file" do
       filename = File.join(tmpdir, "demo.yml")
-      app = SpyConfigApp.new(auto_start: false)
+      app = SpyConfigApp.new
       app.start(["--config-file", filename])
       expect(app.config.get("configfile")).to eq filename
     end

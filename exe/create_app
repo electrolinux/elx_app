@@ -216,6 +216,8 @@ module ElxApp
       value.to_s.dump
     end
 
+    # The generated executable is kept together so its control flow stays readable.
+    # rubocop:disable Metrics/MethodLength
     def exe_content(app_name, mod_name, usage_line)
       usage_literal = ruby_string_literal(usage_line)
 
@@ -234,12 +236,16 @@ module ElxApp
           usage = "\#{USAGE_LINE}\nUsage: \#{ME} [options] [<arg>...]"
           options = #{mod_name}::Options.new(app: ME, version: VERSION, usage: usage)
           config = #{mod_name}::Config.new({}, app: ME)
-          #{mod_name}::App.new(options: options, config: config)
+          #{mod_name}::App.new(options: options, config: config).start(ARGV)
+        rescue ElxApp::ExitError => e
+          warn(e.formatted_message) if e.formatted_message
+          exit(e.status_code)
         end
 
         main if $PROGRAM_NAME == __FILE__
       RUBY
     end
+    # rubocop:enable Metrics/MethodLength
 
     def build_paths(app_root, app_name)
       lib_dir = File.join(app_root, "lib", app_name)
@@ -341,4 +347,11 @@ module ElxApp
   end
 end
 
-ElxApp::CreateApp.ensure_app(ElxApp::CreateApp) if $PROGRAM_NAME == __FILE__
+if $PROGRAM_NAME == __FILE__
+  begin
+    ElxApp::CreateApp.ensure_app(ElxApp::CreateApp)
+  rescue ElxApp::ExitError => e
+    warn(e.formatted_message) if e.formatted_message
+    exit(e.status_code)
+  end
+end

@@ -7,21 +7,19 @@ require "spec_helper"
 RSpec.describe ElxApp::Options do
   let(:options) { described_class.new(app: "test", version: "0.3.4") }
 
-  before do
-    ENV["APP_ENV"] = "test"
-  end
-
   describe "#define_options" do
     it "sets up help option" do
       parser = OptionParser.new
       options.define_options(parser)
-      expect { parser.parse!(["--help"]) }.to output(/Usage: test/).to_stdout
+      exit_cleanly = raise_error(ElxApp::ExitError) { |error| expect(error.status_code).to eq(0) }
+      expect { parser.parse!(["--help"]) }.to exit_cleanly.and output(/Usage: test/).to_stdout
     end
 
     it "sets up version option" do
       parser = OptionParser.new
       options.define_options(parser)
-      expect { parser.parse!(["--version"]) }.to output(/0.3.4/).to_stdout
+      exit_cleanly = raise_error(ElxApp::ExitError) { |error| expect(error.status_code).to eq(0) }
+      expect { parser.parse!(["--version"]) }.to exit_cleanly.and output(/0.3.4/).to_stdout
     end
 
     it "sets up verbose option" do

@@ -25,21 +25,19 @@ module ElxApp
     # @param options [ElxApp::Options, nil] Options instance
     # @param logger [Logger, nil] Logger instance
     # @param config [ElxApp::Config, nil] Config instance
-    # @param auto_start [Boolean] Whether to automatically call start (default: true)
     # @return [Application]
-    def self.ensure_app(app, options: nil, logger: nil, config: nil, auto_start: true)
-      app.new(options: options, logger: logger, config: config, auto_start: auto_start)
+    def self.ensure_app(app, options: nil, logger: nil, config: nil, argv: ARGV)
+      app.new(options: options, logger: logger, config: config).tap { |instance| instance.start(argv) }
     rescue Error => e
       puts Rainbow("Error: #{e.message}").red
-      ElxApp.app_quit
+      ElxApp.app_quit(status_code: 1)
     end
 
     # @param options [ElxApp::Options, nil] Options instance
     # @param logger [Logger, nil] Logger instance
     # @param config [ElxApp::Config, nil] Config instance
-    # @param auto_start [Boolean] Whether to automatically call start (default: true)
     # @raise [ArgumentError] If options or config is not of the correct type
-    def initialize(options: nil, logger: nil, config: nil, auto_start: true)
+    def initialize(options: nil, logger: nil, config: nil)
       unless options.nil? || options.is_a?(Options)
         raise ArgumentError,
               "options must be an ElxApp::Options instance"
@@ -50,7 +48,6 @@ module ElxApp
       @logger  = logger
       @config  = config || Config.new
       @args    = []
-      start if auto_start && !ElxApp.skip_exit
     end
 
     def default_options
@@ -70,14 +67,9 @@ module ElxApp
     # @raise [ElxApp::Error] If an application-specific error occurs
     def parse(argv)
       @opt_parser = OptionParser.new { |parser| parse_options(parser, argv) }
-      logger&.debug("Broadcasting parsed event with args: #{@args.inspect}")
-      broadcast(:parsed, self, options, @args)
       options
-    rescue OptionParser::InvalidOption, ArgumentError => e
+    rescue OptionParser::ParseError, ArgumentError => e
       exit_parser(@opt_parser, message: e.message, status_code: 1)
-    rescue StandardError => e
-      exit_parser(@opt_parser, message: e.message)
-      options
     end
 
     # Validates the application state after parsing options
@@ -102,6 +94,8 @@ module ElxApp
     def start(argv = ARGV)
       subscribe(self) if respond_to?(:parsed)
       parse(argv)
+      logger&.debug("Broadcasting parsed event with args: #{@args.inspect}")
+      broadcast(:parsed, self, options, @args)
       validate if options.is_a?(Options)
       run
     end
