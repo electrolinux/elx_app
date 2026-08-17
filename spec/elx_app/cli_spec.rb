@@ -30,6 +30,10 @@ module ElxApp
           expect(cli.run("pwd").chomp).to eq(Dir.pwd)
         end
 
+        it "splits a quoted command string without invoking a shell" do
+          expect(cli.run("ruby -e \"puts 'safe command'\"")).to eq("safe command\n")
+        end
+
         it "returns output of a ruby one-liner" do
           expect(cli.run(cmd1)).to eq(expected_string1)
         end
@@ -181,7 +185,7 @@ module ElxApp
       it "handles complex pipe-separated string" do
         command = "ls -l | grep spec | wc -l"
         result = cli.send(:split_commands, [command])
-        expect(result).to eq([["ls -l"], ["grep spec"], ["wc -l"]])
+        expect(result).to eq([%w[ls -l], %w[grep spec], %w[wc -l]])
       end
     end
 

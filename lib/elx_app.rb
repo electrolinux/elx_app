@@ -16,17 +16,23 @@ module ElxApp
   #
   class Error < StandardError; end
 
+  # Base class for configuration-related failures.
+  class ConfigurationError < Error; end
+
+  # Base class for configuration plugin failures.
+  class PluginError < ConfigurationError; end
+
   # Raised when a configuration file is not found or unreadable
-  class ConfigFileNotFoundError < Error; end
+  class ConfigFileNotFoundError < ConfigurationError; end
 
   # Raised when a loader file specified in the configuration is not found or unreadable
-  class LoaderFileNotFoundError < Error; end
+  class LoaderFileNotFoundError < PluginError; end
 
   # Raised when a loader file does not contain the expected key
-  class LoaderKeyNotFoundError < Error; end
+  class LoaderKeyNotFoundError < PluginError; end
 
   # Raised when a key is invalid for accessing or setting in the configuration
-  class InvalidKeyError < Error; end
+  class InvalidKeyError < ConfigurationError; end
 
   # Raised when the application needs to exit with a specific status code.
   # This exception carries exit information but doesn't immediately exit,
@@ -142,7 +148,7 @@ module ElxApp
   class NoGemfileError < Error; end
 
   # A Reader key has no corresponding file
-  class ReaderFileNotFoundError < Error; end
+  class ReaderFileNotFoundError < PluginError; end
 
   # A TextReader key has no corresponding file
   class TextReaderFileNotFoundError < Error; end

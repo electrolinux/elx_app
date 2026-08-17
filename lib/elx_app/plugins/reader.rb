@@ -9,7 +9,7 @@ module ElxApp
   # ReaderPlugin: load raw value by reading given file content
   #
   class ReaderPlugin < Plugin
-    class ReaderFileNotFoundError < StandardError; end
+    ReaderFileNotFoundError = ElxApp::ReaderFileNotFoundError
 
     def self.prefix
       "readfile:"

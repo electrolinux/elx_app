@@ -10,8 +10,8 @@ module ElxApp
   # Plugin for loading configuration sections from external YAML files.
   #
   class FileLoaderPlugin < Plugin
-    class LoaderFileNotFoundError < StandardError; end
-    class LoaderKeyNotFoundError < StandardError; end
+    LoaderFileNotFoundError = ElxApp::LoaderFileNotFoundError
+    LoaderKeyNotFoundError = ElxApp::LoaderKeyNotFoundError
 
     def self.prefix
       "file:"

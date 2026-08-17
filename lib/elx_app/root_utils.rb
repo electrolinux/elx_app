@@ -3,6 +3,7 @@
 # Copyright (c) 2025, didier Belot :)
 
 require "rainbow"
+require "shellwords"
 
 module ElxApp
   ##
@@ -27,10 +28,10 @@ module ElxApp
 
         current_dir = Dir.pwd
 
-        cmdline = build_sudo_command(current_dir)
+        command = build_sudo_command(current_dir)
 
-        puts Rainbow("* about to run '#{cmdline}'...").red if ENV.fetch("APP_DEBUG", false)
-        exec(cmdline)
+        puts Rainbow("* about to run '#{Shellwords.join(command)}'...").red if ENV.fetch("APP_DEBUG", false)
+        exec(*command)
       end
 
       private
@@ -57,8 +58,10 @@ module ElxApp
       end
 
       def build_basic_sudo_command
-        be = bundle_exec? ? "bundle exec" : ""
-        "sudo #{be} #{$PROGRAM_NAME} #{ARGV.join(" ")}"
+        command = ["sudo"]
+        command.push("bundle", "exec") if bundle_exec?
+        command << $PROGRAM_NAME
+        command.concat(ARGV)
       end
 
       # Detect root's shell
@@ -88,8 +91,12 @@ module ElxApp
                       end
 
         # Build the command
-        "sudo -i -u root #{shell} -c " \
-          "'source #{config_file} && cd #{current_dir} && bundle exec #{$PROGRAM_NAME} #{ARGV.join(" ")}'"
+        script = [
+          "source #{config_file}",
+          "cd #{Shellwords.escape(current_dir)}",
+          Shellwords.join(["bundle", "exec", $PROGRAM_NAME, *ARGV])
+        ].join(" && ")
+        ["sudo", "-i", "-u", "root", shell, "-c", script]
       end
     end
 

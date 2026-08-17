@@ -3,6 +3,7 @@
 # Copyright (c) 2025, didier Belot :)
 
 require "open3"
+require "shellwords"
 require "timeout"
 
 require "elx_app"
@@ -22,7 +23,12 @@ module ElxApp
     # @return [Array<String>] Normalized command.
     # @raise [CliError] If the command is empty.
     def normalize_command(command)
-      cmd = Array(command).flatten.reject(&:empty?).map(&:to_s)
+      arguments = Array(command).flatten
+      cmd = if arguments.length == 1 && arguments.first.is_a?(String)
+              Shellwords.split(arguments.first)
+            else
+              arguments.map(&:to_s).reject(&:empty?)
+            end
       raise CliError, "Empty command" if cmd.empty?
 
       cmd
@@ -53,7 +59,7 @@ module ElxApp
     # @param command [String] Command string with pipes.
     # @return [Array<Array<String>>] Array of normalized commands.
     def pipes_from_string(command)
-      command.split(/\s*\|\s*/).map { |p| normalize_command(p) }
+      command.split(/\s*\|\s*/).map { |part| Shellwords.split(part) }
     end
 
     # Returns an empty UTF-8 encoded string.
