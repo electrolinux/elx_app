@@ -16,3 +16,4 @@ elx_app*.md
 __*
 .__*
 *.code-workspace
+.resume_codex.sh
