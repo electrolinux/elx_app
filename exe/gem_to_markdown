@@ -5,17 +5,25 @@
 
 require "rainbow"
 require "stringio"
+require "fileutils"
 require "elx_app"
+require "elx_app/text_files"
 
 module ElxApp
   # Simple app to create a markdown representation of this gem
+  # rubocop:disable Metrics/ClassLength
   class ShareGemApp < Application
-    attr_reader :gem_path
+    include TextFiles
+
+    attr_reader :gem_path, :output_path, :destination_path, :logger
 
     def run
-      @gem_path = options.gem_path || Dir.pwd
-      what, data = output_for(args[0])
-      write(data, what)
+      invocation_path = Dir.pwd
+      @gem_path = File.expand_path(options.gem_path || invocation_path, invocation_path)
+      @output_path = File.expand_path(options.path || invocation_path, invocation_path)
+      return write_single_file(args[0]) if options.single_file
+
+      write_file_tree(args)
     end
 
     def share_lib
@@ -50,6 +58,73 @@ module ElxApp
 
     private
 
+    def write_single_file(selection)
+      what, data = output_for(selection)
+      filename = "#{gemname}-#{VERSION}.#{what}.md"
+      File.write(File.join(output_path, filename), data)
+      puts Rainbow("File #{filename} just created in #{output_path}.").green
+    end
+
+    def write_file_tree(selections)
+      @destination_path = destination_for(output_path)
+      FileUtils.mkdir_p(@destination_path)
+      normalized_selections(selections).flat_map { |selection| files_for(selection) }.uniq.each do |source|
+        write_source_file(source)
+      end
+      puts Rainbow("Markdown tree just created in #{@destination_path}.").green
+    end
+
+    def destination_for(path)
+      return path if File.basename(path) == gemname
+
+      File.join(path, gemname)
+    end
+
+    def normalized_selections(selections)
+      selections.empty? || selections.include?("gem") ? ["gem"] : selections & %w[spec lib exe]
+    end
+
+    def files_for(selection)
+      Dir.chdir(gem_path) do
+        case selection
+        when "lib" then Dir.glob("lib/**/*.rb")
+        when "spec" then Dir.glob("spec/**/*.rb")
+        when "exe" then Dir.glob("exe/**/*").select { |path| File.file?(path) }
+        else gem_files
+        end
+      end
+    end
+
+    def gem_files
+      root_files = ["#{gemname}.gemspec", "Gemfile", "Rakefile"]
+      code_files = Dir.glob(["lib/**/*.rb", "spec/**/*.rb", "exe/**/*"]).select { |path| File.file?(path) }
+      markdown_files = Dir.glob("*.md").select { |path| File.file?(path) }
+      (root_files.select { |path| File.file?(path) } + code_files + markdown_files).uniq
+    end
+
+    def write_source_file(relative_source)
+      source = File.join(gem_path, relative_source)
+      destination = File.join(destination_path, markdown_destination(relative_source))
+      FileUtils.mkdir_p(File.dirname(destination))
+
+      if File.extname(relative_source).downcase == ".md"
+        FileUtils.cp(source, destination)
+      else
+        File.write(destination, markdown_entry(relative_source, source))
+      end
+    end
+
+    def markdown_destination(source)
+      extension = File.extname(source)
+      extension.empty? ? "#{source}.md" : "#{source.delete_suffix(extension)}.md"
+    end
+
+    def markdown_entry(relative_source, source)
+      content = File.read(source)
+      content = "#{content}\n" unless content.end_with?("\n")
+      "## #{relative_source}\n\n```#{detect_language(source)}\n#{content}```\n"
+    end
+
     def output_for(arg)
       case arg
       when "lib"
@@ -66,6 +141,8 @@ module ElxApp
     def files_to_markdown(files)
       buffer = StringIO.new
       files.each do |file|
+        next unless File.exist?(file)
+
         buffer << file_entry(file, "ruby")
       end
       buffer.string
@@ -78,38 +155,36 @@ module ElxApp
     end
 
     def gemname
-      File.basename(`pwd`.chomp)
-    end
-
-    def path
-      options.path || Dir.pwd
-    end
-
-    def write(data, what)
-      Dir.chdir(@gem_path) do
-        filename = "#{gemname}-#{VERSION}.#{what}.md"
-        File.write(File.join(path, filename), data)
-        puts Rainbow("File #{filename} just created in #{path}.").green
-      end
+      File.basename(@gem_path)
     end
   end
+  # rubocop:enable Metrics/ClassLength
 
   # Simple Options class for our simple app :)
   class AppOptions < Options
-    attr_reader :path, :gem_path
+    attr_reader :path, :gem_path, :single_file
+
+    def initialize(...)
+      super
+      @single_file = false
+    end
 
     def define_app_options(parser)
-      parser.on("-g", "--gem-path PATH", "If you want to markdown another gem (default: [#{Dir.pwd}]") do |path|
+      parser.on("-g", "--gem-path PATH", "Gem source directory (default: [#{Dir.pwd}])") do |path|
         @gem_path = path
       end
 
-      parser.on("-p", "--path PATH", "Where to output files (default: [#{Dir.pwd}]") do |path|
+      parser.on("-p", "--path PATH", "Output directory (default: [#{Dir.pwd}])") do |path|
         @path = path
+      end
+
+      parser.on("-s", "--single-file", "Write the selected sources into one Markdown file") do
+        @single_file = true
       end
     end
 
     def help_footer
-      text = "Argument can be 'spec', 'lib', 'exe' or 'gem'. Will use 'gem' if no argument given."
+      text = "Arguments can be 'spec', 'lib', 'exe' or 'gem'. Will use 'gem' if none is given."
       puts Rainbow(text).orange
     end
   end
@@ -117,7 +192,7 @@ end
 
 def main
   app = File.basename(__FILE__)
-  usage = "Create mardown representation of gem\nUsage: #{app} [options] <arg>"
+  usage = "Create a Markdown representation of a gem\nUsage: #{app} [options] [spec|lib|exe|gem]..."
   options = ElxApp::AppOptions.new(usage: usage)
   ElxApp::ShareGemApp.new(options: options).start(ARGV)
 rescue ElxApp::ExitError => e
