@@ -1,5 +1,32 @@
 ## [Unreleased]
 
+## [0.5.2] - 2026-08-22
+
+### Changed
+
+- Make `gem_to_markdown` generate a structured Markdown tree by default.
+- Preserve source directory layouts for `lib`, `spec`, and `exe`.
+- Generate one Markdown file per source file, with the original path as heading.
+- Support multiple source selections in a single invocation.
+- Include gem metadata files and copy existing Markdown files unchanged for the `gem` selection.
+- Keep the historical aggregated output through `-s` / `--single-file`.
+- Resolve `--gem-path` and `--path` relative to the invocation directory.
+- Avoid duplicating the gem name when the output path already ends with it.
+
+### Fixed
+
+- Skip missing optional files in aggregated Markdown exports.
+- Prevent example applications from running when loaded as libraries.
+- Update example applications to use the explicit `start(ARGV)` lifecycle.
+- Update the JSON plugin example for writable plugin capabilities and canonical configuration initialization.
+- Prevent the JSON example from modifying the repository's sample file.
+- Restore `json_plugin.rb` as a non-executable support file.
+
+## [0.5.1] - 2026-08-21
+
+- Update the private Gemstash publishing host to `gemstash.oclane.net`.
+- Ignore the local Codex resume script.
+
 ## [0.5.0] - 2026-08-17
 
 - Make `Application` construction side-effect free; applications now start explicitly.

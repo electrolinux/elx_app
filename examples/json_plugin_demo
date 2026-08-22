@@ -10,6 +10,7 @@ require_relative "json_plugin"
 require "elx_app"
 require "json"
 require "fileutils"
+require "tmpdir"
 
 # Get the path to the sample.json file
 script_dir = File.dirname(__FILE__)
@@ -17,24 +18,27 @@ json_file = File.join(script_dir, "sample.json")
 
 # Subclass Config to register the custom plugin
 class MyConfig < ElxApp::Config
+  private
+
   def register_default_plugins
     super
     register_plugin(ElxApp::JsonLoaderPlugin)
   end
 end
 
-# Create config with initial settings including the plugin reference
+tmp_dir = Dir.mktmpdir("elx_app_json_plugin")
+json_copy = File.join(tmp_dir, "sample.json")
+FileUtils.cp(json_file, json_copy)
+
 initial_settings = {
-  "json_config" => "json:examples/sample.json"
+  "configfile" => File.join(tmp_dir, "config.yml"),
+  "json_config" => "json:sample.json"
 }
 config = MyConfig.new(initial_settings)
 
-# The plugin should now be resolved, and data loaded
-config.settings["configfile"] = File.join(script_dir, "config.yml") # Dummy configfile for path resolution
-
 # Display the initial JSON content
 puts "=== Initial JSON Content ==="
-puts File.read(json_file)
+puts File.read(json_copy)
 puts "==========================="
 
 # Read values using the plugin
@@ -64,7 +68,7 @@ puts "Added new_key with value 'This is a new value'"
 
 # Display the updated JSON content
 puts "\n=== Updated JSON Content ==="
-puts File.read(json_file)
+puts File.read(json_copy)
 puts "==========================="
 
 # Read the updated values to verify
@@ -74,3 +78,5 @@ puts "nested.baz: #{config.get("json_config.nested.baz")}"
 puts "array: #{config.get("json_config.array").inspect}"
 puts "settings.timeout: #{config.get("json_config.settings.timeout")}"
 puts "new_key: #{config.get("json_config.new_key")}"
+
+FileUtils.rm_rf(tmp_dir)

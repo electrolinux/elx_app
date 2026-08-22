@@ -3,5 +3,5 @@
 # Copyright (c) 2025, didier Belot :)
 
 module ElxApp
-  VERSION = "0.5.1"
+  VERSION = "0.5.2"
 end

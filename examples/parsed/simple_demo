@@ -12,7 +12,7 @@ module ElxApp
   class SimpleParsedApp < ElxApp::Application
     attr_reader :name
 
-    def initialize(options: nil, logger: nil, config: nil, auto_start: true)
+    def initialize(options: nil, logger: nil, config: nil)
       @name = "SimpleParsedApp"
       super
     end
@@ -39,4 +39,14 @@ module ElxApp
   end
 end
 
-ElxApp::SimpleParsedApp.new if __FILE__ == $PROGRAM_NAME
+def main
+  ElxApp::SimpleParsedApp.new(options: ElxApp::ParseOptions.new).start(ARGV)
+rescue ElxApp::ExitError => e
+  warn(e.formatted_message) if e.formatted_message
+  exit(e.status_code)
+rescue StandardError => e
+  warn Rainbow(e.message).red.bright
+  exit 1
+end
+
+main if __FILE__ == $PROGRAM_NAME

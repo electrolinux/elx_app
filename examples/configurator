@@ -32,7 +32,7 @@ module ElxApp
     end
 
     def ask_email(default: nil)
-      prompt.ask("What's your email?") do |q|
+      prompt.ask("What's your email?", default: default) do |q|
         q.required true
         q.validate :email
       end
@@ -58,7 +58,10 @@ end
 
 def main
   options = ElxApp::ConfiguratorOptions.new
-  ElxApp::ConfiguratorApp.new(options: options)
+  ElxApp::ConfiguratorApp.new(options: options).start(ARGV)
+rescue ElxApp::ExitError => e
+  warn(e.formatted_message) if e.formatted_message
+  exit(e.status_code)
 end
 
 main if __FILE__ == $PROGRAM_NAME

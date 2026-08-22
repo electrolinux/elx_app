@@ -16,7 +16,7 @@ require "elx_app"
 class MyRootApp < ElxApp::Application
   include ElxApp::RootUtils
 
-  def initialize(options: nil, logger: nil, config: nil, auto_start: true)
+  def initialize(options: nil, logger: nil, config: nil)
     puts Rainbow("MyRootApp initialized successfully!").green
     puts "Running as UID: #{Process.uid}"
     puts "Running as user: #{ENV["USER"] || "unknown"}"
@@ -38,7 +38,15 @@ class MyRootApp < ElxApp::Application
 end
 
 def main
-  MyRootApp.ensure_root_app
+  informational = ARGV.intersect?(%w[-h --help -v --version])
+  if informational
+    MyRootApp.new.start(ARGV)
+  else
+    MyRootApp.ensure_root_app
+  end
+rescue ElxApp::ExitError => e
+  warn(e.formatted_message) if e.formatted_message
+  exit(e.status_code)
 rescue StandardError => e
   puts Rainbow(e.message).red.bright
   exit 1

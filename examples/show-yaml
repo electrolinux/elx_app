@@ -34,4 +34,11 @@ module ElxApp
   end
 end
 
-ElxApp::ShowYamlApp.new if __FILE__ == $PROGRAM_NAME
+def main
+  ElxApp::ShowYamlApp.new.start(ARGV)
+rescue ElxApp::ExitError => e
+  warn(e.formatted_message) if e.formatted_message
+  exit(e.status_code)
+end
+
+main if __FILE__ == $PROGRAM_NAME
