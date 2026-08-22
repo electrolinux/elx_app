@@ -17,3 +17,5 @@ __*
 .__*
 *.code-workspace
 .resume_codex.sh
+codex-session*
+.prompts.txt
