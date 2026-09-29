@@ -24,6 +24,7 @@ Gem::Specification.new do |spec|
   spec.require_paths = ["lib"]
 
   spec.add_dependency "dotenv", "~> 3.1.8"
+  spec.add_dependency "logger", ">= 1.6"
   spec.add_dependency "mustache", "~> 1.1"
   spec.add_dependency "rainbow", "~> 3.1.1"
   spec.add_dependency "tty-prompt", "~> 0.23"

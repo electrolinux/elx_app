@@ -66,7 +66,7 @@ module ElxApp
     end
 
     def write_file_tree(selections)
-      @destination_path = destination_for(output_path)
+      @destination_path = destination_for_tree
       FileUtils.mkdir_p(@destination_path)
       normalized_selections(selections).flat_map { |selection| files_for(selection) }.uniq.each do |source|
         write_source_file(source)
@@ -74,10 +74,8 @@ module ElxApp
       puts Rainbow("Markdown tree just created in #{@destination_path}.").green
     end
 
-    def destination_for(path)
-      return path if File.basename(path) == gemname
-
-      File.join(path, gemname)
+    def destination_for_tree
+      options.path ? output_path : File.join(gem_path, "md")
     end
 
     def normalized_selections(selections)
@@ -86,13 +84,23 @@ module ElxApp
 
     def files_for(selection)
       Dir.chdir(gem_path) do
-        case selection
-        when "lib" then Dir.glob("lib/**/*.rb")
-        when "spec" then Dir.glob("spec/**/*.rb")
-        when "exe" then Dir.glob("exe/**/*").select { |path| File.file?(path) }
-        else gem_files
-        end
+        files = case selection
+                when "lib" then Dir.glob("lib/**/*.rb")
+                when "spec" then Dir.glob("spec/**/*.rb")
+                when "exe" then Dir.glob("exe/**/*").select { |path| File.file?(path) }
+                else gem_files
+                end
+        files.reject { |path| git_ignored?(path) }
       end
+    end
+
+    def git_ignored?(relative_path)
+      return false unless File.exist?(File.join(gem_path, ".git"))
+
+      system(
+        "git", "-C", gem_path, "check-ignore", "--quiet", "--", relative_path,
+        out: File::NULL, err: File::NULL
+      )
     end
 
     def gem_files
@@ -122,7 +130,7 @@ module ElxApp
     def markdown_entry(relative_source, source)
       content = File.read(source)
       content = "#{content}\n" unless content.end_with?("\n")
-      "## #{relative_source}\n\n```#{detect_language(source)}\n#{content}```\n"
+      "### `#{relative_source}`\n\n```#{detect_language(source)}\n#{content}```\n"
     end
 
     def output_for(arg)
@@ -142,6 +150,7 @@ module ElxApp
       buffer = StringIO.new
       files.each do |file|
         next unless File.exist?(file)
+        next if git_ignored?(file)
 
         buffer << file_entry(file, "ruby")
       end

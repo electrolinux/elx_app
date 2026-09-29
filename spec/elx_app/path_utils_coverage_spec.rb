@@ -156,24 +156,18 @@ RSpec.describe ElxApp::PathUtils do
 
     context "when parent directory is not writable" do
       it "raises PathNotWritableError" do
-        tmpdir = Dir.mktmpdir
-        begin
-          # Create a file path with non-existent parent directories
-          file_path = File.join(tmpdir, "new_dir", "test.txt")
-          parent_dir = File.dirname(file_path)
+        file_path = File.join(tmpdir, "new_dir", "test.txt")
+        parent_dir = File.dirname(file_path)
 
-          # Mock FileUtils.mkdir_p to succeed but File.writable? to fail
-          allow(FileUtils).to receive(:mkdir_p).with(parent_dir)
-          allow(File).to receive(:writable?).with(parent_dir).and_return(false)
-          allow(File).to receive(:exist?).with(file_path).and_return(false)
-          allow(File).to receive(:writable?).with(file_path).and_return(false)
+        allow(FileUtils).to receive(:mkdir_p).with(parent_dir)
+        allow(File).to receive(:writable?).and_call_original
+        allow(File).to receive(:writable?).with(parent_dir).and_return(false)
+        allow(File).to receive(:exist?).with(file_path).and_return(false)
+        allow(File).to receive(:writable?).with(file_path).and_return(false)
 
-          expect do
-            instance.ensure_writable_file(file_path)
-          end.to raise_error(ElxApp::PathNotWritableError)
-        ensure
-          FileUtils.rm_rf(tmpdir)
-        end
+        expect do
+          instance.ensure_writable_file(file_path)
+        end.to raise_error(ElxApp::PathNotWritableError)
       end
     end
   end
@@ -199,6 +193,7 @@ RSpec.describe ElxApp::PathUtils do
           # Mock File.writable? to raise Errno::EACCES
           allow(File).to receive(:exist?).with(test_path).and_return(true)
           allow(File).to receive(:directory?).with(test_path).and_return(true)
+          allow(File).to receive(:writable?).and_call_original
           allow(File).to receive(:writable?).with(test_path).and_raise(Errno::EACCES, "Permission denied")
 
           expect do

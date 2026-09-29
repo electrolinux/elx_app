@@ -49,9 +49,9 @@ RSpec.describe ElxApp::ShareGemApp do
         app.start(%w[-g sample_gem -p exports lib])
       end
 
-      exported = File.join(output_path, "sample_gem", "lib", "sample.md")
+      exported = File.join(output_path, "lib", "sample.md")
       expect(File.read(exported)).to eq(<<~MARKDOWN)
-        ## lib/sample.rb
+        ### `lib/sample.rb`
 
         ```ruby
         module Sample; end
@@ -64,14 +64,13 @@ RSpec.describe ElxApp::ShareGemApp do
         app.start(%w[-g sample_gem -p exports spec exe])
       end
 
-      destination = File.join(output_path, "sample_gem")
-      expect(File).to exist(File.join(destination, "spec", "sample_spec.md"))
-      expect(File).to exist(File.join(destination, "exe", "sample.md"))
-      expect(File).not_to exist(File.join(destination, "lib", "sample.md"))
+      expect(File).to exist(File.join(output_path, "spec", "sample_spec.md"))
+      expect(File).to exist(File.join(output_path, "exe", "sample.md"))
+      expect(File).not_to exist(File.join(output_path, "lib", "sample.md"))
     end
 
-    it "does not duplicate the gem name when --path already ends with it" do
-      destination = File.join(output_path, "sample_gem")
+    it "uses --path as the exact destination directory" do
+      destination = File.join(output_path, "custom")
       FileUtils.mkdir_p(destination)
 
       app.start(["-g", gempath, "-p", destination, "lib"])
@@ -83,12 +82,11 @@ RSpec.describe ElxApp::ShareGemApp do
     it "includes all code and copies existing Markdown for the gem selection" do
       app.start(["-g", gempath, "-p", output_path, "gem"])
 
-      destination = File.join(output_path, "sample_gem")
-      expect(File.read(File.join(destination, "README.md"))).to eq("# Sample gem\n")
-      expect(File).to exist(File.join(destination, "sample_gem.md"))
-      expect(File).to exist(File.join(destination, "lib", "sample.md"))
-      expect(File).to exist(File.join(destination, "spec", "sample_spec.md"))
-      expect(File).to exist(File.join(destination, "exe", "sample.md"))
+      expect(File.read(File.join(output_path, "README.md"))).to eq("# Sample gem\n")
+      expect(File).to exist(File.join(output_path, "sample_gem.md"))
+      expect(File).to exist(File.join(output_path, "lib", "sample.md"))
+      expect(File).to exist(File.join(output_path, "spec", "sample_spec.md"))
+      expect(File).to exist(File.join(output_path, "exe", "sample.md"))
     end
 
     it "retains the historical aggregate output with --single-file" do
@@ -96,42 +94,41 @@ RSpec.describe ElxApp::ShareGemApp do
 
       exported = File.join(output_path, "sample_gem-#{version}.lib.md")
       expect(File.read(exported)).to include("module Sample; end")
-      expect(File).not_to exist(File.join(output_path, "sample_gem", "lib", "sample.md"))
+      expect(File).not_to exist(File.join(output_path, "lib", "sample.md"))
     end
 
     it "uses the gem selection when no argument is supplied" do
       app.start(["-g", gempath, "-p", output_path])
 
-      expect(File).to exist(File.join(output_path, "sample_gem", "README.md"))
+      expect(File).to exist(File.join(output_path, "README.md"))
     end
 
     it "ignores unknown selections when valid sections are also present" do
       app.start(["-g", gempath, "-p", output_path, "unknown", "lib"])
 
-      destination = File.join(output_path, "sample_gem")
-      expect(File).to exist(File.join(destination, "lib", "sample.md"))
-      expect(File).not_to exist(File.join(destination, "spec", "sample_spec.md"))
+      expect(File).to exist(File.join(output_path, "lib", "sample.md"))
+      expect(File).not_to exist(File.join(output_path, "spec", "sample_spec.md"))
     end
 
     it "creates an empty destination for only unknown selections" do
       app.start(["-g", gempath, "-p", output_path, "unknown"])
 
-      expect(File).to exist(File.join(output_path, "sample_gem"))
-      expect(Dir.children(File.join(output_path, "sample_gem"))).to be_empty
+      expect(File).to exist(output_path)
+      expect(Dir.children(output_path)).to be_empty
     end
 
     it "keeps Markdown files unchanged instead of wrapping them" do
       app.start(["-g", gempath, "-p", output_path, "gem"])
 
-      copied = File.join(output_path, "sample_gem", "README.md")
+      copied = File.join(output_path, "README.md")
       expect(File.read(copied)).to eq(File.read(File.join(gempath, "README.md")))
     end
 
     it "uses the source filename as the Markdown heading" do
       app.start(["-g", gempath, "-p", output_path, "exe"])
 
-      exported = File.join(output_path, "sample_gem", "exe", "sample.md")
-      expect(File.read(exported)).to start_with("## exe/sample\n\n```ruby\n")
+      exported = File.join(output_path, "exe", "sample.md")
+      expect(File.read(exported)).to start_with("### `exe/sample`\n\n```ruby\n")
     end
 
     it "resolves relative source and output paths from the invocation directory" do
@@ -141,6 +138,30 @@ RSpec.describe ElxApp::ShareGemApp do
 
       expect(app.gem_path).to eq(gempath)
       expect(app.output_path).to eq(output_path)
+    end
+
+    it "writes to a md directory in the gem when --path is omitted" do
+      app.start(["-g", gempath, "exe"])
+
+      destination = File.join(gempath, "md")
+      expect(app.destination_path).to eq(destination)
+      expect(File).to exist(File.join(destination, "exe", "sample.md"))
+    end
+
+    it "excludes source files ignored by the gem repository" do
+      File.write(File.join(gempath, ".gitignore"), "lib/ignored.rb\n")
+      File.write(File.join(gempath, "lib", "ignored.rb"), "raise 'do not export'\n")
+      system("git", "init", "--quiet", gempath, exception: true)
+
+      app.start(["-g", gempath, "-p", output_path, "lib"])
+
+      expect(File).to exist(File.join(output_path, "lib", "sample.md"))
+      expect(File).not_to exist(File.join(output_path, "lib", "ignored.md"))
+
+      single_file_app = described_class.new(options: ElxApp::AppOptions.new)
+      single_file_app.start(["-s", "-g", gempath, "-p", output_path, "lib"])
+      aggregate = File.read(File.join(output_path, "sample_gem-#{version}.lib.md"))
+      expect(aggregate).not_to include("do not export")
     end
   end
 

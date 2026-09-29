@@ -220,10 +220,10 @@ RSpec.describe ElxApp::Application do
   describe ".ensure_app" do
     context "when an ElxApp::Error is raised" do
       it "prints error message and quits" do
-        # expect(Rainbow).to receive(:call).with("Error: Test error").and_call_original
-        allow_any_instance_of(described_class).to receive(:initialize).and_raise(ElxApp::Error, "Test error")
+        failing_app = Class.new(described_class)
+        allow(failing_app).to receive(:new).and_raise(ElxApp::Error, "Test error")
 
-        expect { described_class.ensure_app(described_class) }
+        expect { described_class.ensure_app(failing_app) }
           .to raise_error(ElxApp::ExitError) { |error| expect(error.status_code).to eq(1) }
       end
     end

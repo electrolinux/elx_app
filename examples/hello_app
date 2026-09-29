@@ -1,0 +1,27 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require "elx_app"
+
+class HelloApp < ElxApp::Application
+  def run
+    puts "Hello #{args.first || 'world'}"
+  end
+end
+
+def main
+  options = ElxApp::Options.new(
+    app: File.basename($PROGRAM_NAME),
+    version: "1.0.0",
+    usage: "Say hello\nUsage: hello [options] [name]"
+  )
+  HelloApp.new(options: options).start(ARGV)
+rescue ElxApp::ExitError => e
+  warn(e.formatted_message) if e.formatted_message
+  exit(e.status_code)
+rescue ElxApp::Error => e
+  warn(e.message)
+  exit 1
+end
+
+main if $PROGRAM_NAME == __FILE__
