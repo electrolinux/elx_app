@@ -1,5 +1,18 @@
 ## [Unreleased]
 
+## [0.5.3] - 2026-09-29
+
+### Changed
+
+- Write structured Markdown exports directly to `--path`, or to the project's `md` directory by default.
+- Exclude files ignored by Git from structured and single-file Markdown exports.
+- Add a minimal `hello_app` executable example.
+
+### Fixed
+
+- Declare `logger` as a runtime dependency for compatibility with Ruby 3.4 and later.
+- Update specs for Ruby 3.4 compatibility.
+
 ## [0.5.2] - 2026-08-22
 
 ### Changed
