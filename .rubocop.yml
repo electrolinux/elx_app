@@ -19,6 +19,7 @@ AllCops:
     - "pkg/**/*"
     - "spec/reports/**/*"
     - "tmp/**/*"
+    - "vendor/bundle/**/*"
 
 Metrics:
   Exclude:

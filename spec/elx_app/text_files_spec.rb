@@ -7,7 +7,16 @@ require "fileutils"
 module ElxApp
   RSpec.describe "ElxApp::TextFiles module" do
     let(:demo) { TfDemo.new }
-    let(:glob) { File.join(Dir.pwd, "**/*") }
+    let(:source_dir) { Dir.mktmpdir("text-files") }
+    let(:glob) { File.join(source_dir, "**/*") }
+
+    before do
+      File.write(File.join(source_dir, "sample.rb"), "puts 'hello'\n")
+    end
+
+    after do
+      FileUtils.remove_entry(source_dir)
+    end
 
     describe "#gather_files_from_patterns" do
       it "return an array of 'text' files from glob" do
@@ -15,7 +24,7 @@ module ElxApp
       end
 
       it "return an array of 'text' files from directory" do
-        expect(demo.gather_files_from_patterns([Dir.pwd])).to be_a(Array)
+        expect(demo.gather_files_from_patterns([source_dir])).to be_a(Array)
       end
 
       it "create a hash of languages by files" do

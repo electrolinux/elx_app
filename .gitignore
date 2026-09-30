@@ -6,6 +6,7 @@
 /pkg/
 /spec/reports/
 /tmp/
+/vendor/bundle/
 elx_app*.md
 
 # rspec failure tracking

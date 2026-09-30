@@ -126,6 +126,18 @@ bundle exec rake
 
 Run the complete RSpec suite directly with `bundle exec rspec`.
 
+To test a local Ruby executable as root with your current mise/rbenv Ruby:
+
+```sh
+bundle config set --local path vendor/bundle
+bundle install
+bin/sudo_run.sh examples/hello_app "Jean Dupont"
+```
+
+See the [sudo development guide](examples/doc/SUDO_RUN.md) for the environment
+problem, persistent Bundler configuration, usage from another project, and the
+relationship with `RootUtils`.
+
 Build and inspect the gem with:
 
 ```sh

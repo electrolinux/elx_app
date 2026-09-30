@@ -3,6 +3,7 @@
 # Copyright (c) 2025, didier Belot :)
 
 require "rainbow"
+require "rbconfig"
 require "shellwords"
 
 module ElxApp
@@ -10,94 +11,77 @@ module ElxApp
   # Our RootUtils module
   #
   module RootUtils
+    # Builds a sudo argument array using the caller's Ruby and active bundle.
+    def self.sudo_command(argv:, program: $PROGRAM_NAME, load_paths: $LOAD_PATH)
+      ruby = RbConfig.ruby
+      environment = ruby_environment(ruby)
+      command = [ruby]
+      if ENV["BUNDLE_BIN_PATH"] && defined?(Bundler)
+        environment.merge!(bundle_environment)
+        command.push(Gem.bin_path("bundler", "bundle", Bundler::VERSION), "exec", ruby)
+      end
+      command.push("-I", load_paths.join(File::PATH_SEPARATOR)) unless load_paths.empty?
+      command.push(File.expand_path(program), *argv)
+      ["sudo", "-H", "--", "env", *environment.map { |key, value| "#{key}=#{value}" }, *command]
+    end
+
+    def self.ruby_environment(ruby)
+      {
+        "PATH" => [File.dirname(ruby), ENV.fetch("PATH", "")].join(File::PATH_SEPARATOR),
+        "GEM_HOME" => Gem.dir,
+        "GEM_PATH" => Gem.path.join(File::PATH_SEPARATOR)
+      }
+    end
+    private_class_method :ruby_environment
+
+    def self.bundle_environment
+      {
+        "BUNDLE_GEMFILE" => Bundler.default_gemfile.to_s,
+        "BUNDLE_PATH" => Bundler.bundle_path.to_s,
+        "BUNDLE_FROZEN" => "true"
+      }.tap do |environment|
+        %w[BUNDLE_WITH BUNDLE_WITHOUT BUNDLE_DISABLE_SHARED_GEMS].each do |key|
+          value = Bundler.settings[key.delete_prefix("BUNDLE_").downcase]
+          environment[key] = Array(value).join(":") unless value.nil?
+        end
+      end
+    end
+    private_class_method :bundle_environment
+
     ##
     # Helper to enforce app to be run as root
     #
     module ClassMethods
       # Creates an application instance with error handling
-      # @param app [Class] Application class
       # @param options [ElxApp::Options, nil] Options instance
       # @param logger [Logger, nil] Logger instance
       # @param config [ElxApp::Config, nil] Config instance
+      # @param argv [Array<String>] Arguments preserved across sudo
       # @return [Application]
+      # @raise [ExitError] Must be translated to exit by the executable
       def ensure_root_app(options: nil, logger: nil, config: nil, argv: ARGV)
-        if Process.uid.zero?
-          return new(options: options, logger: logger, config: config).tap { |instance| instance.start(argv) }
-        end
+        root = Process.uid.zero?
+        instance = new(options: options, logger: logger, config: config) if root || informational_arguments?(argv)
+        return instance.tap { |app| app.start(argv) } if root
 
+        # Let OptionParser distinguish actual help flags from option values.
+        instance&.parse(argv.dup)
+        relaunch_as_root(argv)
+      end
+
+      private
+
+      def relaunch_as_root(argv)
         puts Rainbow("Reloading application with sudo...").orangered
 
-        current_dir = Dir.pwd
-
-        command = build_sudo_command(current_dir)
+        command = RootUtils.sudo_command(argv: argv)
 
         puts Rainbow("* about to run '#{Shellwords.join(command)}'...").red if ENV.fetch("APP_DEBUG", false)
         exec(*command)
       end
 
-      private
-
-      # Detect if rbenv is being used
-      def rbenv_detected?
-        # Check if RBENV_VERSION is set or if rbenv command exists
-        !ENV["RBENV_VERSION"].nil? ||
-          !ENV["RBENV_ROOT"].nil? ||
-          !`which rbenv 2>/dev/null`.strip.empty?
-      end
-
-      def build_sudo_command(current_dir)
-        if rbenv_detected? && bundle_exec?
-          root_shell = detect_root_shell
-          build_rbenv_sudo_command(root_shell, current_dir)
-        else
-          build_basic_sudo_command
-        end
-      end
-
-      def bundle_exec?
-        !ENV["BUNDLE_BIN_PATH"].nil?
-      end
-
-      def build_basic_sudo_command
-        command = ["sudo"]
-        command.push("bundle", "exec") if bundle_exec?
-        command << $PROGRAM_NAME
-        command.concat(ARGV)
-      end
-
-      # Detect root's shell
-      def detect_root_shell
-        # Try to get root's shell from /etc/passwd
-        root_entry = File.readlines("/etc/passwd").find { |line| line.start_with?("root:") }
-        if root_entry
-          shell = root_entry.split(":").last.strip
-          File.basename(shell)
-        else
-          "bash" # fallback
-        end
-      rescue StandardError
-        "bash" # fallback on any error
-      end
-
-      # Build enhanced sudo command for rbenv environments
-      def build_rbenv_sudo_command(shell, current_dir)
-        # Get shell config file
-        config_file = case shell
-                      when "zsh"
-                        "~/.zshrc"
-                      when "bash"
-                        "~/.bashrc"
-                      else
-                        "~/.profile"
-                      end
-
-        # Build the command
-        script = [
-          "source #{config_file}",
-          "cd #{Shellwords.escape(current_dir)}",
-          Shellwords.join(["bundle", "exec", $PROGRAM_NAME, *ARGV])
-        ].join(" && ")
-        ["sudo", "-i", "-u", "root", shell, "-c", script]
+      def informational_arguments?(argv)
+        argv.take_while { |argument| argument != "--" }.intersect?(%w[-h --help -v --version])
       end
     end
 

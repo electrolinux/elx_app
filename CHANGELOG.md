@@ -1,5 +1,19 @@
 ## [Unreleased]
 
+## [0.5.4] - 2026-09-30
+
+### Changed
+
+- Relaunch root applications using the current Ruby and resolved Bundler environment instead of root's shell or rbenv setup.
+- Preserve explicit arguments and Ruby load paths across privilege escalation.
+- Add a development sudo runner using the project's local Bundler configuration.
+- Document the sudo development workflow and refresh locked dependencies.
+
+### Fixed
+
+- Display help and version without sudo, while leaving exit handling to the executable.
+- Isolate file-selection specs from locally installed dependencies.
+
 ## [0.5.3] - 2026-09-29
 
 ### Changed

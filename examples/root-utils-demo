@@ -38,12 +38,7 @@ class MyRootApp < ElxApp::Application
 end
 
 def main
-  informational = ARGV.intersect?(%w[-h --help -v --version])
-  if informational
-    MyRootApp.new.start(ARGV)
-  else
-    MyRootApp.ensure_root_app
-  end
+  MyRootApp.ensure_root_app
 rescue ElxApp::ExitError => e
   warn(e.formatted_message) if e.formatted_message
   exit(e.status_code)

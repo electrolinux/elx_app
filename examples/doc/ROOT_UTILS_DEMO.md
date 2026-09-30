@@ -1,89 +1,73 @@
-# RootUtils Demo
+# RootUtils
 
-This demo shows how to use the `ElxApp::RootUtils` module to create applications that automatically escalate privileges when needed.
+`RootUtils` starts an application as root, relaunching it through sudo when needed.
+It reuses the current Ruby interpreter, gem paths and active Bundler environment.
+It works with mise, rbenv and system Ruby without loading root's shell configuration.
+Root does not need a separate Ruby installation for this local development workflow.
 
-## What it demonstrates
-
-- **Automatic privilege detection**: The app checks if it's running as root
-- **Smart sudo escalation**: If not root, it automatically restarts with appropriate sudo command
-- **rbenv compatibility**: Works correctly with rbenv environments and bundle exec
-- **Shell detection**: Automatically detects and uses the correct shell for root
-
-## Usage
-
-### Run the demo:
-```bash
-./examples/root-utils-demo
-```
-
-### What happens:
-
-1. **If you're already root**: The app runs normally and shows root operations
-2. **If you're not root**: The app will:
-   - Display "Reloading application with sudo..."
-   - Automatically restart with the appropriate sudo command
-   - Handle rbenv environments correctly if detected
-
-### Expected output (when not root):
-```
-=== RootUtils Demo ===
-This demo shows how to use the RootUtils module.
-The application will automatically restart with sudo if not running as root.
-
-Example 1: Creating app with auto_start (default behavior)
-Reloading application with sudo...
-[Password prompt for sudo]
-MyRootApp initialized successfully!
-Running as UID: 0
-Running as user: root
-
-=== MyRootApp Started ===
-Performing root-only operations...
-✓ Checking system configuration
-✓ Accessing privileged resources
-✓ Managing system services
-
-=== Application completed successfully! ===
-```
-
-## How to use RootUtils in your own applications
+## Application entry point
 
 ```ruby
-require 'elx_app/root_utils'
+require "elx_app"
 
-class MyApp
+class MyApp < ElxApp::Application
   include ElxApp::RootUtils
-  
-  def initialize(options: nil, logger: nil, config: nil, auto_start: true)
-    # Your app initialization code
-    start if auto_start
-  end
-  
-  def start
-    # Your app logic that requires root privileges
+
+  def run
+    puts "Running as UID #{Process.uid}"
   end
 end
 
-# This will automatically handle privilege escalation
-MyApp.ensure_root_app
+def main
+  MyApp.ensure_root_app(argv: ARGV)
+rescue ElxApp::ExitError => e
+  warn(e.formatted_message) if e.formatted_message
+  exit(e.status_code)
+rescue ElxApp::Error => e
+  warn(e.message)
+  exit 1
+end
+
+main if $PROGRAM_NAME == __FILE__
 ```
 
-## Features
+Help and version are parsed before escalation. They raise `ExitError` with status 0,
+which the executable must translate to a process exit. A flag after `--` is an
+argument; a help flag consumed as an option value does not bypass sudo.
 
-- **rbenv Detection**: Automatically detects rbenv usage via environment variables or command availability
-- **Shell Detection**: Identifies root's shell from `/etc/passwd` with fallback to bash
-- **Bundle Exec Support**: Properly handles applications run via `bundle exec`
-- **Backward Compatibility**: Falls back to simple sudo for non-rbenv environments
+## Local development with Bundler
 
-## Advanced sudo command (rbenv environments)
+For the environment problem and a detailed runner walkthrough, see the
+[sudo development guide](SUDO_RUN.md).
 
-When rbenv is detected, the module generates commands like:
+From the project directory, as your regular user:
+
 ```bash
-sudo -i -u root zsh -c 'source ~/.zshrc && cd /path/to/app && bundle exec ./app'
+bundle config set --local path vendor/bundle
+bundle install
+bundle exec ruby -Ilib exe/my_application
 ```
 
-This ensures that:
-- Root's shell environment is properly loaded
-- The correct Ruby version is available
-- Bundle dependencies are accessible
-- The application runs in the correct directory context
+The path is stored in `.bundle/config`, so exporting `BUNDLE_PATH` is unnecessary.
+Exclude `.bundle/` and `vendor/bundle/` from version control. Install dependencies
+as your regular user; sudo is only used to run the application.
+
+For an executable without automatic escalation, use the development runner from
+this repository, while staying in the target project's directory:
+
+```bash
+/path/to/elx_app/bin/sudo_run.sh exe/my_application "argument with spaces"
+```
+
+The runner and `RootUtils` share the same sudo command builder. Arguments and stdin
+are preserved, and `-Ilib` makes the target project's library available.
+
+The relaunched bundle uses the resolved bundle path and `BUNDLE_FROZEN=true` to
+prevent lockfile changes. Ruby load paths and gem paths are passed explicitly.
+Neither helper installs gems or Ruby for root. Other environment variables remain
+subject to sudo's normal environment policy.
+
+This workflow executes your user-owned code and dependencies with root privileges;
+use it for trusted local projects. Application writes still happen as root, so
+direct generated files and logs to suitable destinations. For permanent deployment,
+use a Ruby installation and dependencies administered by root.
