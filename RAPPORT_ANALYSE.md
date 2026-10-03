@@ -257,7 +257,7 @@ Remplacement de sections marquées dans un fichier texte :
   (ajoutés le 2026-10-01, voir §8.3)
 - Et plus...
 
-**Résultat du 2026-10-01** : `bundle exec rspec` → **404 examples, 0 failures**.
+**Résultat du 2026-10-03** : `bundle exec rspec` → **407 examples, 0 failures** *(404 le 2026-10-01, voir §8.3)*.
 
 ### 5.2 Chiffres clés
 
@@ -265,9 +265,9 @@ Remplacement de sections marquées dans un fichier texte :
 |----------|--------|
 | Fichiers `lib/*.rb` | 31 (~3 152 lignes) |
 | Fichiers de spec | 28 (~4 114 lignes, soit plus que le code source) |
-| Exemples RSpec | 404, 0 failure |
-| Couverture de lignes | **95,72 %** (1 655/1 729 lignes, 31 fichiers instrumentés) |
-| RuboCop | **67 fichiers inspectés, 0 offense** |
+| Exemples RSpec | 407, 0 failure |
+| Couverture de lignes | **95,78 %** (1 655/1 728 lignes, 31 fichiers instrumentés) |
+| RuboCop | **68 fichiers inspectés, 0 offense** |
 | Fichiers empaquetés (`Manifest.txt`) | 37 |
 | Exécutables livrés | 3 |
 
@@ -328,7 +328,7 @@ Remplacement de sections marquées dans un fichier texte :
 
 1. **Architecture plugin extensible** : système de plugins de configuration par préfixes, facile à étendre
 2. **API cohérente et documentée** : YARD, exemples, README clair
-3. **Tests complets** : 28 fichiers de spec, couverture 95,72 %
+3. **Tests complets** : 28 fichiers de spec, couverture 95,78 %
 4. **Système de logs et de sortie riche** : Display avec verbosité, couleurs, formats
 5. **Gestion sudo/Bundler bien pensée** : RootUtils préserve l'environnement
 6. **Cycle de vie prévisible** : `parse → validate → run` avec événements
@@ -396,16 +396,29 @@ lors du nettoyage ; chiffres réactualisés en §5.2 après ajout des specs §8.
 
 ### 8.5 Code
 
-- **Namespace global pollué** : `QuickLog` et `NilLog` (`lib/elx_app/log.rb`) et `TfDemo`
-  (`lib/elx_app/text_files.rb`) sont définis **hors** du module `ElxApp` — à déplacer dans
-  le namespace ou dans `spec/support/`
-- **Incohérence d'exceptions** : `raise "chaîne"` (→ `RuntimeError`) au lieu des exceptions
-  typées du projet — ex. `plugins/builder.rb:33`, `plugins/file_loader.rb:28`,
-  `plugins/vars_loader.rb:25,37`, `config.rb:152,171,176` — les rescue `ElxApp::Error`
-  ne les interceptent donc pas
-- **Code commenté résiduel** : `template_view.rb` lignes 30-32
-- **`YamlShow`** : parsing YAML "à la main" par regex — acceptable pour de l'affichage,
-  mais fragile (les valeurs contenant `: ` sont tronquées à la première occurrence)
+- ✅ **Namespace global pollué** — corrigé le 2026-10-02 : `QuickLog` et `NilLog` sont
+  désormais `ElxApp::QuickLog` et `ElxApp::NilLog` (toujours dans `lib/elx_app/log.rb`),
+  et `TfDemo` a été déplacé hors de `lib/elx_app/text_files.rb` vers
+  `spec/support/tf_demo.rb` (`ElxApp::TfDemo`, chargé automatiquement par `spec_helper`)
+  — suite toujours verte (404 examples, 0 failure), couverture 95,71 % (1652/1726,
+  5 lignes de `TfDemo` sorties du dénominateur de `lib/`)
+- ✅ **Incohérence d'exceptions** — corrigé le 2026-10-02 : plus aucun `raise "chaîne"`
+  (→ `RuntimeError`) dans `lib/`, donc tout est désormais intercepté par les
+  `rescue ElxApp::Error` — `plugins/builder.rb`, `plugins/reader.rb`,
+  `plugins/file_loader.rb` et `plugins/vars_loader.rb` lèvent `InvalidKeyError`
+  (clé invalide / sous-clé sur une feuille) et `PluginError` (variables non résolues),
+  `config.rb` lève `FileNotWritableError` (écriture refusée) et `ConfigParseError`
+  (YAML illisible ou ne pointant pas vers un Hash — exception ajoutée dans
+  `lib/elx_app.rb`) ; les specs associées assertent désormais sur ces classes
+- ✅ **Code commenté résiduel** — supprimé le 2026-10-02 : l'implémentation commentée
+  de `TemplateView#[]=` (`template_view.rb` lignes 30-32)
+- ✅ **`YamlShow`** — fiabilisé et documenté le 2026-10-02 : `split(": ", 2)` dans
+  `parse_key_value` (les valeurs contenant `: ` ne sont plus tronquées), en-tête de
+  scal bloc en fin de document traité comme une clé (avant : `NoMethodError`), une
+  ligne non reconnue n'est plus imprimée deux fois, et les règles de tokenisation —
+  et leur limite, usage affichage uniquement, `YAML.safe_load` pour tout traitement
+  réel — sont documentées en tête de classe ; specs de non-régression ajoutées
+  — état final : 407 examples, 0 failure, 0 offense RuboCop, couverture 95,78 % (1655/1728)
 - **Dette RuboCop** : `.rubocop_todo.yml` fait **181 lignes** — à réduire progressivement
 - **Pas de CI** : envisager GitHub Actions (ou équivalent) pour automatiser tests + rubocop
 
@@ -416,34 +429,36 @@ lors du nettoyage ; chiffres réactualisés en §5.2 après ajout des specs §8.
 **Priorité haute**
 
 1. ✅ **Nettoyer le dépôt** — fait le 2026-10-01 (30 entrées archivées dans `__ATTIC__/`, voir §8.1)
-2. ✅ **Vérifier la couverture** — fait : 95,72 %, 404 examples, 0 failure (voir §5.2)
+2. ✅ **Vérifier la couverture** — fait : 95,78 %, 407 examples, 0 failure (voir §5.2)
 3. ✅ **Ajouter des specs pour `create_app` et `update_file_section`** — fait le 2026-10-01 :
    49 exemples ajoutés, couverture portée à 95,72 % (§8.3)
-4. **Corriger l'incohérence d'exceptions** — remplacer les `raise "chaîne"` par les
-   exceptions typées `ElxApp::*` (§8.5)
+4. ✅ **Corriger l'incohérence d'exceptions** — fait le 2026-10-02 : `raise "chaîne"`
+   remplacés par `InvalidKeyError`, `PluginError`, `FileNotWritableError` et le nouveau
+   `ConfigParseError` (§8.5)
 
 **Priorité moyenne**
 
 5. **Documenter la couverture** : ajouter le taux de couverture dans le README
 6. **Ajouter un CONTRIBUTING.md** : instructions pour les contributeurs
 7. **Documenter RBS** : mentionner `sig/elx_app.rbs` dans le README (ou le retirer s'il reste vide)
-8. **Déplacer `QuickLog`/`NilLog`/`TfDemo`** hors du namespace global (§8.5)
+8. ✅ **Déplacer `QuickLog`/`NilLog`/`TfDemo`** hors du namespace global — fait le
+   2026-10-02 : `ElxApp::QuickLog`/`ElxApp::NilLog` et `spec/support/tf_demo.rb` (§8.5)
 9. **Mettre en place une CI** : automatiser `bundle exec rake` (spec + rubocop)
 
 **Priorité basse**
 
 10. **Réduire `.rubocop_todo.yml`** (181 lignes de dette)
-11. **Sécuriser les `raise` dans `config.rb`** et documenter le parsing `YamlShow`
+11. ✅ **Sécuriser les `raise` dans `config.rb`** et documenter le parsing `YamlShow`
+    — fait le 2026-10-02 (§8.5)
 12. **Envisager une version 1.0** : le projet est mature, une version 1.0 pourrait être envisagée
 
-**À committer** : ce rapport (`RAPPORT_ANALYSE.md`) et les deux nouvelles specs
-(`spec/exe/create_app_spec.rb`, `spec/exe/update_file_section_spec.rb`).
+**À committer** : ce rapport (`RAPPORT_ANALYSE.md`, mise à jour 2026-10-03).
 
 ---
 
 ## 10. Conclusion
 
-ElxApp est un framework Ruby CLI bien conçu, mature et maintenu. Son architecture plugin extensible, sa documentation complète et ses tests solides (404 exemples, 95,72 % de couverture, 0 offense RuboCop) en font une base fiable pour développer des applications en ligne de commande.
+ElxApp est un framework Ruby CLI bien conçu, mature et maintenu. Son architecture plugin extensible, sa documentation complète et ses tests solides (407 exemples, 95,78 % de couverture, 0 offense RuboCop) en font une base fiable pour développer des applications en ligne de commande.
 
 Le nettoyage du dépôt (§8.1) a été effectué et validé : les 30 résidus de développement sont archivés dans `__ATTIC__/`, le contenu du gem est inchangé et la suite de tests reste verte. Les deux exécutables (`create_app`, `update_file_section`) sont désormais couverts par des specs dédiées, ce qui fait passer la couverture de 95,16 % à 95,72 %.
 
@@ -451,4 +466,4 @@ Les améliorations restantes sont ciblées : cohérence de la hiérarchie d'exce
 
 ---
 
-*Rapport généré le 2026-10-01 · Dernière mise à jour : 2026-10-01 (nettoyage `__ATTIC__/` + specs `exe/create_app` et `exe/update_file_section` + chiffres réactualisés)*
+*Rapport généré le 2026-10-01 · Dernière mise à jour : 2026-10-03 (refactor §8.5 : namespace, exceptions typées, `YamlShow` + chiffres réactualisés)*
