@@ -149,7 +149,10 @@ module ElxApp
       begin
         File.write(settings[VAR_CONFIGFILE], YAML.dump(@raw_settings))
       rescue Errno::EACCES => e
-        raise "Cannot write to config file '#{settings[VAR_CONFIGFILE]}': #{e.message}"
+        raise FileNotWritableError.new(
+          settings[VAR_CONFIGFILE],
+          "Cannot write to config file '#{settings[VAR_CONFIGFILE]}': #{e.message}"
+        )
       end
     end
 
@@ -168,12 +171,12 @@ module ElxApp
       data["configfile"] = cfg_file unless data.key?("configfile")
       new(data, app: app)
     rescue Psych::SyntaxError => e
-      raise "Failed to parse YAML file '#{cfg_file}': #{e.message}"
+      raise ConfigParseError, "Failed to parse YAML file '#{cfg_file}': #{e.message}"
     end
 
     def self.load_yaml_file(cfg_file)
       data = YAML.load_file(cfg_file)
-      raise "Invalid YAML: must be a Hash" unless data.is_a?(Hash)
+      raise ConfigParseError, "Invalid YAML: must be a Hash" unless data.is_a?(Hash)
 
       data
     end

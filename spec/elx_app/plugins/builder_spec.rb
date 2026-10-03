@@ -50,7 +50,7 @@ RSpec.describe ElxApp::BuilderPlugin do
     end
 
     it "raises error for sub-keys" do
-      expect { plugin.load("test.builder.sub") }.to raise_error(RuntimeError, /Builder is leaf/)
+      expect { plugin.load("test.builder.sub") }.to raise_error(ElxApp::InvalidKeyError, /Builder is leaf/)
     end
 
     it "raises error if no files match glob" do

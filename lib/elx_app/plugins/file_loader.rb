@@ -25,7 +25,7 @@ module ElxApp
     end
 
     def load(full_key)
-      raise "Invalid key for loader: #{full_key}" unless full_key.start_with?(@key)
+      raise InvalidKeyError, "Invalid key for loader: #{full_key}" unless full_key.start_with?(@key)
 
       sub_key = full_key.sub(/^#{Regexp.escape(@key)}\.?/, "")
       loader_base_key = @key.split(".").last
@@ -42,7 +42,7 @@ module ElxApp
     end
 
     def write(full_key, value)
-      raise "Invalid key for loader: #{full_key}" unless full_key.start_with?(@key)
+      raise InvalidKeyError, "Invalid key for loader: #{full_key}" unless full_key.start_with?(@key)
 
       sub_key = full_key.sub(/^#{Regexp.escape(@key)}\.?/, "")
       loader_base_key = @key.split(".").last

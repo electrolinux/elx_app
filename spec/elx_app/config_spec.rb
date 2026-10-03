@@ -295,12 +295,13 @@ RSpec.describe ElxApp::Config do
 
     it "raise Error for invalid YAML in file" do
       bad3 = File.join(cfg_path, demo["bad3"])
-      expect { described_class.from_file(bad3) }.to raise_error(StandardError, /Failed to parse YAML file/)
+      expect { described_class.from_file(bad3) }.to raise_error(ElxApp::ConfigParseError, /Failed to parse YAML file/)
     end
 
     it "raise Error when loaded YAML is not a Hash" do
       bad4 = File.join(cfg_path, demo["bad4"])
-      expect { described_class.from_file(bad4) }.to raise_error(StandardError, /Invalid YAML: must be a Hash/)
+      expect { described_class.from_file(bad4) }
+        .to raise_error(ElxApp::ConfigParseError, /Invalid YAML: must be a Hash/)
     end
   end
 
@@ -342,7 +343,7 @@ RSpec.describe ElxApp::Config do
                                                                                         "Permission denied")
 
         expect { config.write }
-          .to raise_error(/Cannot write to config file '\/unwritable\/file.yml': Permission denied/)
+          .to raise_error(ElxApp::FileNotWritableError, /Cannot write to config file .*Permission denied/)
       end
     end
   end
@@ -369,7 +370,7 @@ RSpec.describe ElxApp::Config do
       it "raises an error for non-Hash YAML content" do
         allow(YAML).to receive(:load_file).with(filename).and_return(["not a hash"])
         expect { described_class.load_yaml_file(filename) }
-          .to raise_error("Invalid YAML: must be a Hash")
+          .to raise_error(ElxApp::ConfigParseError, "Invalid YAML: must be a Hash")
       end
     end
   end

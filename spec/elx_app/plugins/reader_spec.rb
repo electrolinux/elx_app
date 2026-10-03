@@ -41,7 +41,7 @@ RSpec.describe ElxApp::ReaderPlugin do
     end
 
     it "raises error for sub-keys" do
-      expect { plugin.load("#{key}.sub") }.to raise_error(RuntimeError, /Reader is leaf/)
+      expect { plugin.load("#{key}.sub") }.to raise_error(ElxApp::InvalidKeyError, /Reader is leaf/)
     end
 
     it "raises ReaderFileNotFoundError for missing file" do

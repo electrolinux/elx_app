@@ -27,10 +27,6 @@ module ElxApp
       File.read(partial_file)
     end
 
-    # def []=(key, value)
-    #   define_singleton_method(key.to_sym) { value }
-    # end
-
     def method_missing(method, *, &)
       if @config.respond_to?(method)
         @config.send(method, *, &)

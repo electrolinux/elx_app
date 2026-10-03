@@ -22,7 +22,7 @@ module ElxApp
     end
 
     def load(full_key)
-      raise "VarsLoader is leaf, no sub-keys: #{full_key}" unless full_key == @key
+      raise InvalidKeyError, "VarsLoader is leaf, no sub-keys: #{full_key}" unless full_key == @key
 
       value = @initial_value.dup
       unresolved = []
@@ -34,13 +34,13 @@ module ElxApp
           value.gsub!("{#{var}}", var_value.to_s)
         end
       end
-      raise "Unresolved variables in #{@key}: #{unresolved.join(", ")}" if unresolved.any?
+      raise PluginError, "Unresolved variables in #{@key}: #{unresolved.join(", ")}" if unresolved.any?
 
       value
     end
 
     def write(full_key, _value)
-      raise "VarsLoader is leaf, no sub-keys: #{full_key}" unless full_key == @key
+      raise InvalidKeyError, "VarsLoader is leaf, no sub-keys: #{full_key}" unless full_key == @key
 
       self.class.prefix + @initial_value
     end

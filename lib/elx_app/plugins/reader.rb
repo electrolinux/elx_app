@@ -21,7 +21,7 @@ module ElxApp
     end
 
     def load(full_key)
-      raise "Reader is leaf, no sub-keys: #{full_key}" unless full_key == @key
+      raise InvalidKeyError, "Reader is leaf, no sub-keys: #{full_key}" unless full_key == @key
 
       validate
       File.read(@filename).chomp

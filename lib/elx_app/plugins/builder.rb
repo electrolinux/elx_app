@@ -30,7 +30,7 @@ module ElxApp
     end
 
     def load(full_key)
-      raise "Builder is leaf, no sub-keys: #{full_key}" unless full_key == @key
+      raise InvalidKeyError, "Builder is leaf, no sub-keys: #{full_key}" unless full_key == @key
 
       files = matching_files
       built = build_config(files)

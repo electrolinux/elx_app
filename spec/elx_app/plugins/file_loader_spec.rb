@@ -67,7 +67,7 @@ RSpec.describe ElxApp::FileLoaderPlugin do
     end
 
     it "raises error for invalid key" do
-      expect { plugin.load("invalid") }.to raise_error(RuntimeError, /Invalid key for loader/)
+      expect { plugin.load("invalid") }.to raise_error(ElxApp::InvalidKeyError, /Invalid key for loader/)
     end
   end
 
@@ -87,7 +87,7 @@ RSpec.describe ElxApp::FileLoaderPlugin do
     end
 
     it "raises error for invalid key" do
-      expect { plugin.write("invalid", "value") }.to raise_error(RuntimeError, /Invalid key for loader/)
+      expect { plugin.write("invalid", "value") }.to raise_error(ElxApp::InvalidKeyError, /Invalid key for loader/)
     end
   end
 

@@ -9,6 +9,19 @@ module ElxApp
   #
   # Display highlighted YAML output
   #
+  # The source is tokenized line by line with a handful of simple rules: this is
+  # a display helper, not a parser. The input must already be valid YAML
+  # (checked by `ensure_valid_yaml`) and anything beyond coloring should use
+  # `YAML.safe_load` instead.
+  #
+  #   * `---` and `# comment` lines are echoed as they are,
+  #   * a line ending with `|` opens a block scalar: it is printed in orange (as
+  #     a key), followed by the lines sharing its indentation printed in green,
+  #   * `key:` alone is a key, `key: value` a pair — everything after the
+  #     *first* `": "` belongs to the value, so values may contain `": "`,
+  #   * any other non-empty line is a plain value, and a line matching none of
+  #     these rules (an empty line for instance) is reported as `NO_MATCH`.
+  #
   class YamlShow
     START     = 1
     COMMENT   = 2
@@ -43,7 +56,7 @@ module ElxApp
     def show
       @tokens.each do |token|
         type = token[:type]
-        simple = [START, COMMENT, KEY, VALUE, NO_MATCH].include?(type)
+        simple = [START, COMMENT, KEY, VALUE].include?(type)
         display_token(token[:value], type) if simple
 
         display_key_value(token) if type == KEY_VALUE
@@ -83,6 +96,10 @@ module ElxApp
 
     def parse_multiline(text)
       line = lines.shift
+      # a block scalar header may be the very last line of the document
+      # (`foo: |` with an empty block): then it has no value line to display
+      return tokens.push({ type: KEY, value: text }) if line.nil?
+
       indent = line_indent(line)
       values = parse_end_multiline(line, indent)
       tokens.push({ type: MULTI, value: text, values: values })
@@ -107,7 +124,7 @@ module ElxApp
     end
 
     def parse_key_value(text)
-      key, value = text.split(": ")
+      key, value = text.split(": ", 2)
       tokens.push({ type: KEY_VALUE, key: key, value: value })
     end
 

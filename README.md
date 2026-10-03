@@ -85,7 +85,7 @@ config.set("server.port", 9000)
 config.write
 ```
 
-`from_file` raises `ElxApp::ConfigFileNotFoundError` when the file is missing. To prepare a new configuration, use the separate creation API:
+`from_file` raises `ElxApp::ConfigFileNotFoundError` when the file is missing, and `ElxApp::ConfigParseError` when its content is not a valid YAML hash. To prepare a new configuration, use the separate creation API:
 
 ```ruby
 config = ElxApp::Config.create_for_file("new-config.yml")

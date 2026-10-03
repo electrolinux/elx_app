@@ -33,11 +33,11 @@ RSpec.describe ElxApp::VarsLoaderPlugin do
 
     it "raises for unresolved vars" do
       allow(config).to receive(:get).with("place").and_return(nil)
-      expect { plugin.load(key) }.to raise_error(RuntimeError, /Unresolved variables/)
+      expect { plugin.load(key) }.to raise_error(ElxApp::PluginError, /Unresolved variables/)
     end
 
     it "raises for sub-keys" do
-      expect { plugin.load("#{key}.sub") }.to raise_error(RuntimeError, /VarsLoader is leaf/)
+      expect { plugin.load("#{key}.sub") }.to raise_error(ElxApp::InvalidKeyError, /VarsLoader is leaf/)
     end
   end
 
@@ -47,7 +47,7 @@ RSpec.describe ElxApp::VarsLoaderPlugin do
     end
 
     it "raises for sub-keys" do
-      expect { plugin.write("#{key}.sub", "value") }.to raise_error(RuntimeError, /VarsLoader is leaf/)
+      expect { plugin.write("#{key}.sub", "value") }.to raise_error(ElxApp::InvalidKeyError, /VarsLoader is leaf/)
     end
   end
 

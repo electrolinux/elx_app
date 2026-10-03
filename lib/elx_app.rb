@@ -25,6 +25,9 @@ module ElxApp
   # Raised when a configuration file is not found or unreadable
   class ConfigFileNotFoundError < ConfigurationError; end
 
+  # Raised when a configuration file cannot be parsed or has an unexpected structure
+  class ConfigParseError < ConfigurationError; end
+
   # Raised when a loader file specified in the configuration is not found or unreadable
   class LoaderFileNotFoundError < PluginError; end
 

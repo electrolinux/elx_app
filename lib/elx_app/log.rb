@@ -66,20 +66,20 @@ module ElxApp
       raise
     end
   end
-end
 
-# Helper class to simplify console/unit tests around `log`
-class QuickLog
-  include ElxApp::Log
-  attr_reader :logger
+  # Helper class to simplify console/unit tests around `Log`
+  class QuickLog
+    include ElxApp::Log
+    attr_reader :logger
 
-  def initialize(logger: nil, logfile: nil)
-    @logger = logger || Logger.new(logfile || $stdout)
+    def initialize(logger: nil, logfile: nil)
+      @logger = logger || Logger.new(logfile || $stdout)
+    end
   end
-end
 
-# Helper class to simplify unit tests around `log`
-class NilLog
-  include ElxApp::Log
-  attr_reader :logger
+  # Helper class to simplify unit tests around `Log`
+  class NilLog
+    include ElxApp::Log
+    attr_reader :logger
+  end
 end
