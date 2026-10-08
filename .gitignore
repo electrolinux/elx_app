@@ -20,3 +20,4 @@ __*
 .resume_codex.sh
 codex-session*
 .prompts.txt
+/prompts/

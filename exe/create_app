@@ -242,7 +242,7 @@ module ElxApp
           exit(e.status_code)
         end
 
-        main if $PROGRAM_NAME == __FILE__
+        main if File.basename($PROGRAM_NAME) == File.basename(__FILE__)
       RUBY
     end
     # rubocop:enable Metrics/MethodLength
@@ -347,7 +347,7 @@ module ElxApp
   end
 end
 
-if $PROGRAM_NAME == __FILE__
+if File.basename($PROGRAM_NAME) == File.basename(__FILE__)
   begin
     ElxApp::CreateApp.ensure_app(ElxApp::CreateApp)
   rescue ElxApp::ExitError => e

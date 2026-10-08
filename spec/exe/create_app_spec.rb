@@ -86,7 +86,7 @@ RSpec.describe ElxApp::CreateApp do
       expect(executable).to start_with("#!/usr/bin/env ruby\n")
       expect(executable).to include(%(require_relative "../lib/demo_app/app"))
       expect(executable).to include('USAGE_LINE = "Prompted usage line"')
-      expect(executable).to include("main if $PROGRAM_NAME == __FILE__")
+      expect(executable).to include("main if File.basename($PROGRAM_NAME) == File.basename(__FILE__)")
       expect(File.stat(exe_file).mode & 0o777).to eq(0o755)
     end
 

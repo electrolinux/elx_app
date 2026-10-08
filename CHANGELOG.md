@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+## [0.5.5] - 2026-10-08
+
+- Fix executable entry point guards for RubyGems wrappers, including generated applications.
+
 ## [0.5.4] - 2026-09-30
 
 ### Changed
