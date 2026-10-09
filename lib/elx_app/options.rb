@@ -75,10 +75,16 @@ module ElxApp
       end
     end
 
+    # Generic option groups selected by this Options class.
+    # @return [Array<Symbol>]
+    def generic_groups
+      selected_generics
+    end
+
     protected
 
     def selected_generics
-      %i[output_level log config]
+      []
     end
 
     public

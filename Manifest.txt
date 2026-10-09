@@ -7,6 +7,7 @@ exe/gem_to_markdown
 exe/update_file_section
 lib/elx_app.rb
 lib/elx_app/application.rb
+lib/elx_app/application/output_level.rb
 lib/elx_app/cli.rb
 lib/elx_app/cli_helper.rb
 lib/elx_app/config.rb

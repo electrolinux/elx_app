@@ -22,15 +22,9 @@ module ElxApp
     end
 
     def define_app_options(parser)
-      parser.on_tail("--path PATH", "Where to generate the app (default: current directory)") do |path|
+      parser.on("--path PATH", "Where to generate the app (overrides the default destination)") do |path|
         @target_path = path
       end
-    end
-
-    protected
-
-    def selected_generics
-      %i[output_level]
     end
   end
 
@@ -46,6 +40,7 @@ module ElxApp
         "app_name" => :ask_app_name,
         "usage_line" => :ask_usage_line,
         "options_kind" => :ask_options_kind,
+        "generic_groups" => :ask_generic_groups,
         "config_kind" => :ask_config_kind
       }
 
@@ -73,10 +68,19 @@ module ElxApp
     def ask_options_kind(default: nil)
       choices = [
         "standard (ElxApp::Options)",
-        "custom subclass",
-        "minimal (output only)"
+        "custom subclass"
       ]
       prompt.select("Options class type:", choices, default: default || choices.first)
+    end
+
+    def ask_generic_groups(default: nil)
+      choices = {
+        "output_level — Adapt output with --verbose / --quiet" => :output_level,
+        "log — Write application logs" => :log,
+        "config — Load application settings from YAML" => :config
+      }
+      defaults = choices.values.map.with_index(1) { |group, index| index if Array(default).include?(group) }.compact
+      prompt.multi_select("Generic option groups (Space to select, Enter to finish):", choices, default: defaults)
     end
 
     def ask_config_kind(default: nil)
@@ -93,6 +97,12 @@ module ElxApp
         q.required(true)
       end
       path.to_s.strip
+    end
+
+    private
+
+    def value_missing?(value)
+      value == [] ? false : super
     end
   end
 
@@ -112,11 +122,10 @@ module ElxApp
       File.write(path, content)
     end
 
-    def options_content(mod_name, kind)
-      return options_content_custom(mod_name) if kind == "custom subclass"
-      return options_content_minimal(mod_name) if kind == "minimal (output only)"
+    def options_content(mod_name, kind, groups = [])
+      return options_content_standard(mod_name) if kind != "custom subclass" && groups.empty?
 
-      options_content_standard(mod_name)
+      options_content_subclass(mod_name, groups, custom: kind == "custom subclass")
     end
 
     def options_content_standard(mod_name)
@@ -131,36 +140,18 @@ module ElxApp
       RUBY
     end
 
-    def options_content_custom(mod_name)
-      <<~RUBY
-        # frozen_string_literal: true
-
-        require "elx_app"
-
-        module #{mod_name}
-          class Options < ElxApp::Options
-            def define_app_options(parser)
-            end
-          end
-        end
-      RUBY
+    def options_content_subclass(mod_name, groups, custom:)
+      body = custom ? ["def define_app_options(parser)", "end", ""] : []
+      body += ["protected", "", "def selected_generics", "  #{groups.inspect}", "end"]
+      subclass_content(mod_name, "Options < ElxApp::Options", body)
     end
 
-    def options_content_minimal(mod_name)
-      <<~RUBY
-        # frozen_string_literal: true
-
-        require "elx_app"
-
-        module #{mod_name}
-          class Options < ElxApp::Options
-            protected
-            def selected_generics
-              %i[output_level]
-            end
-          end
-        end
-      RUBY
+    def subclass_content(mod_name, declaration, body, requires: [])
+      [
+        "# frozen_string_literal: true", "", 'require "elx_app"', *requires, "",
+        "module #{mod_name}", "  class #{declaration}",
+        *body.map { |line| line.empty? ? "" : "    #{line}" }, "  end", "end", ""
+      ].join("\n")
     end
 
     def config_content(mod_name, kind)
@@ -194,22 +185,28 @@ module ElxApp
       RUBY
     end
 
-    def app_content(mod_name)
-      <<~RUBY
-        # frozen_string_literal: true
+    def app_content(mod_name, groups = [])
+      body = groups.empty? ? [] : ["def use_generics", "  #{groups.inspect}", "end", ""]
+      body += ["def run", *app_run_content(mod_name, groups).map { |line| "  #{line}" }, "end"]
+      subclass_content(mod_name, "App < ElxApp::Application", body,
+                       requires: ['require_relative "options"', 'require_relative "config"'])
+    end
 
-        require "elx_app"
-        require_relative "options"
-        require_relative "config"
+    def app_run_content(mod_name, groups)
+      greeting = "Hello from #{mod_name}!".dump
+      return ["puts #{greeting}"] if groups.empty?
 
-        module #{mod_name}
-          class App < ElxApp::Application
-            def run
-              puts "Hello from #{mod_name}!"
-            end
-          end
-        end
-      RUBY
+      message = groups.include?(:config) ? "config.get(\"message\", #{greeting})" : greeting
+      lines = ["message = #{message}"]
+      lines << "logger&.info(message)" if groups.include?(:log)
+      if groups.include?(:output_level)
+        lines << "display = ElxApp::Display.new(level: output_level)"
+        lines << "display.info(message)"
+        lines << "display.verbose(#{"Additional details from #{mod_name}.".dump})"
+      else
+        lines << "puts message"
+      end
+      lines
     end
 
     def ruby_string_literal(value)
@@ -265,9 +262,9 @@ module ElxApp
     end
 
     def write_generated_files(paths, mod_name, app_name, cfg)
-      write_file(paths[:options_rb], options_content(mod_name, cfg["options_kind"]))
+      write_file(paths[:options_rb], options_content(mod_name, cfg["options_kind"], cfg.fetch("generic_groups", [])))
       write_file(paths[:config_rb], config_content(mod_name, cfg["config_kind"]))
-      write_file(paths[:app_rb], app_content(mod_name))
+      write_file(paths[:app_rb], app_content(mod_name, cfg.fetch("generic_groups", [])))
       write_file(paths[:exe_rb], exe_content(app_name, mod_name, cfg["usage_line"]))
     end
 
@@ -290,7 +287,7 @@ module ElxApp
     end
 
     def generation_base_dir(cfg, repo_mode:)
-      return File.expand_path(cfg.fetch("target_path")) unless repo_mode
+      return File.expand_path(cfg.fetch("target_path")) if cfg["target_path"] || !repo_mode
 
       File.join(Dir.pwd, "examples", "created_apps")
     end
@@ -311,7 +308,7 @@ module ElxApp
 
     def run
       repo_mode = elx_app_repo_root?(Dir.pwd)
-      cfg_hash = collect_config_hash(repo_mode)
+      cfg_hash = collect_config_hash
       configure_missing!(cfg_hash, repo_mode)
       generate_app!(cfg_hash, repo_mode)
     end
@@ -338,10 +335,10 @@ module ElxApp
       CreateAppScaffold.notify_created(paths)
     end
 
-    def collect_config_hash(repo_mode)
+    def collect_config_hash
       cfg_hash = config.settings
       cfg_hash.merge!({ "app_name" => args[0] }.compact)
-      cfg_hash["target_path"] = options.target_path unless repo_mode || options.target_path.nil?
+      cfg_hash["target_path"] = options.target_path unless options.target_path.nil?
       cfg_hash
     end
   end

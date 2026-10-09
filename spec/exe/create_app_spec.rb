@@ -2,6 +2,8 @@
 
 require "fileutils"
 require "optparse"
+require "open3"
+require "rbconfig"
 require "spec_helper"
 require "stringio"
 require "tmpdir"
@@ -16,10 +18,12 @@ RSpec.describe ElxApp::CreateApp do
   let(:question) { instance_double(TTY::Prompt::Question, required: nil) }
   let(:options_kind) { nil }
   let(:config_kind) { nil }
+  let(:generic_groups) { [] }
 
   before do
     allow(prompt).to receive(:ask) { |message, *args, &block| answer_question(message, args, block) }
     allow(prompt).to receive(:select) { |message, *args| choose_for(message, args) }
+    allow(prompt).to receive(:multi_select).and_return(generic_groups)
     allow(TTY::Prompt).to receive(:new).and_return(prompt)
   end
 
@@ -68,6 +72,44 @@ RSpec.describe ElxApp::CreateApp do
   end
 
   describe "#run" do
+    ["standard (ElxApp::Options)", "custom subclass"].each do |kind|
+      context "when selecting all generic groups for #{kind}" do
+        let(:options_kind) { kind }
+        let(:generic_groups) { %i[output_level log config] }
+
+        it "passes the prompted selection to both generated classes" do
+          expect(prompt).to(receive(:multi_select).once { generic_groups })
+          start_app("--path", target_path, "demo_app")
+
+          expect(File.read(lib_file("options.rb"))).to include("def selected_generics", generic_groups.inspect)
+          expect(File.read(lib_file("app.rb"))).to include("def use_generics", generic_groups.inspect)
+          stdout, stderr, status = Open3.capture3(
+            RbConfig.ruby, "-I", File.expand_path("../../lib", __dir__), exe_file, "--verbose"
+          )
+          expect(status.success?).to be(true), stderr
+          expect(stdout).to eq("Hello from DemoApp!\nAdditional details from DemoApp.\n")
+        end
+      end
+
+      context "when running a generated #{kind} executable" do
+        let(:options_kind) { kind }
+        let(:config_kind) { kind == "custom subclass" ? "custom subclass" : nil }
+
+        it "runs and exposes no unused generic flags" do
+          start_app("--path", target_path, "demo_app")
+          command = [RbConfig.ruby, "-I", File.expand_path("../../lib", __dir__), exe_file]
+          stdout, stderr, status = Open3.capture3(*command)
+          expect(status.success?).to be(true), stderr
+          expect(stdout).to eq("Hello from DemoApp!\n")
+
+          help, errors, help_status = Open3.capture3(*command, "--help")
+          expect(help_status.success?).to be(true), errors
+          expect(help).to include("--help", "--version")
+          expect(help).not_to include("--verbose", "--quiet", "--log", "--config")
+        end
+      end
+    end
+
     it "generates the standard skeleton under --path" do
       output = start_app("--path", target_path, "demo_app")
 
@@ -110,17 +152,6 @@ RSpec.describe ElxApp::CreateApp do
       end
     end
 
-    context "when only the output level is selected" do
-      let(:options_kind) { "minimal (output only)" }
-
-      it "restricts the generic options" do
-        start_app("--path", target_path, "demo_app")
-
-        options = File.read(lib_file("options.rb"))
-        expect(options).to include("def selected_generics", "%i[output_level]")
-      end
-    end
-
     it "prompts for a missing application name and target path" do
       output = Dir.chdir(tmpdir) { capture_stdout { described_class.new.start([]) } }
 
@@ -154,8 +185,15 @@ RSpec.describe ElxApp::CreateApp do
         File.write(File.join(repo, "Gemfile"), "")
       end
 
-      it "generates into examples/created_apps and ignores --path" do
-        start_app("--path", target_path, "repo_app", chdir: repo)
+      it "honors --path inside a repository" do
+        start_app("--path", target_path, "demo_app", chdir: repo)
+
+        expect(File).to exist(exe_file)
+        expect(File).not_to exist(File.join(repo, "examples", "created_apps", "demo_app"))
+      end
+
+      it "generates into examples/created_apps by default" do
+        start_app("repo_app", chdir: repo)
 
         expect(File).to exist(File.join(repo, "examples", "created_apps", "repo_app", "exe", "repo_app"))
         expect(File).not_to exist(target_path)
@@ -174,12 +212,19 @@ RSpec.describe ElxApp::CreateApp do
   end
 
   describe ElxApp::CreateAppOptions do
+    it "lists --path under application options before common options" do
+      parser = OptionParser.new
+      described_class.new.define_options(parser)
+
+      expect(parser.to_s).to match(/Options:.*--path PATH.*Common options:.*--help/m)
+    end
+
     it "describes its purpose in the default usage" do
       expect(described_class.new.default_usage).to start_with("Generate a new ElxApp-based application skeleton.")
     end
 
-    it "only adds the output level generic options" do
-      expect(described_class.new.send(:selected_generics)).to eq(%i[output_level])
+    it "does not add generic option groups" do
+      expect(described_class.new.send(:selected_generics)).to eq([])
     end
   end
 
@@ -215,6 +260,12 @@ RSpec.describe ElxApp::CreateApp do
     end
 
     describe ".generation_base_dir" do
+      it "prefers an explicit path inside a repository" do
+        base = described_class.generation_base_dir({ "target_path" => target_path }, repo_mode: true)
+
+        expect(base).to eq(target_path)
+      end
+
       it "uses the configured target outside a repository" do
         base = described_class.generation_base_dir({ "target_path" => target_path }, repo_mode: false)
 
@@ -234,8 +285,6 @@ RSpec.describe ElxApp::CreateApp do
           .to include("Options = ElxApp::Options")
         expect(described_class.options_content("Demo", "custom subclass"))
           .to include("class Options < ElxApp::Options")
-        expect(described_class.options_content("Demo", "minimal (output only)"))
-          .to include("def selected_generics")
       end
 
       it "renders every supported Config skeleton" do
@@ -259,6 +308,43 @@ RSpec.describe ElxApp::CreateApp do
   end
 
   describe ElxApp::CreateAppConfigurator do
+    it "offers only standard and custom Options classes" do
+      expect(prompt).to receive(:select).with(
+        "Options class type:", ["standard (ElxApp::Options)", "custom subclass"],
+        default: "standard (ElxApp::Options)"
+      )
+      described_class.new({}, repo_mode: true).ask_options_kind
+    end
+
+    it "offers multiple groups with no preselection" do
+      choices = {
+        "output_level — Adapt output with --verbose / --quiet" => :output_level,
+        "log — Write application logs" => :log,
+        "config — Load application settings from YAML" => :config
+      }
+      allow(prompt).to receive(:multi_select)
+        .with(/Generic option groups/, choices, default: []).and_return(%i[output_level config])
+
+      configurator = described_class.new({}, repo_mode: true)
+      expect(configurator.ask_generic_groups).to eq(%i[output_level config])
+    end
+
+    it "preserves an explicitly empty selection when configuring missing entries" do
+      config = { "app_name" => "demo", "usage_line" => "Demo", "options_kind" => "custom subclass",
+                 "config_kind" => "custom subclass", "generic_groups" => [] }
+      expect(prompt).not_to receive(:multi_select)
+
+      described_class.new(config, repo_mode: true).configure_missing
+      expect(config["generic_groups"]).to eq([])
+    end
+
+    it "preselects existing generic groups by their menu positions" do
+      allow(prompt).to receive(:multi_select).with(anything, anything,
+                                                   default: [1, 3]).and_return(%i[output_level config])
+      configurator = described_class.new({}, repo_mode: true)
+      expect(configurator.ask_generic_groups(default: %i[config output_level])).to eq(%i[output_level config])
+    end
+
     it "asks for the target path outside a repository" do
       configurator = described_class.new({}, repo_mode: false, default_target_path: nil)
 

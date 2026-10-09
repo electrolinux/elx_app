@@ -5,7 +5,16 @@ require "optparse"
 require "spec_helper"
 
 RSpec.describe ElxApp::Options do
-  let(:options) { described_class.new(app: "test", version: "0.3.4") }
+  let(:options_class) do
+    Class.new(described_class) do
+      protected
+
+      def selected_generics
+        %i[output_level log config]
+      end
+    end
+  end
+  let(:options) { options_class.new(app: "test", version: "0.3.4") }
 
   describe "#define_options" do
     it "sets up help option" do

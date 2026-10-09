@@ -8,6 +8,7 @@ require "rainbow"
 require "wisper"
 
 require "elx_app"
+require "elx_app/application/output_level"
 
 module ElxApp
   #
@@ -16,8 +17,9 @@ module ElxApp
   class Application
     include Wisper::Publisher
     include PathUtils
+    include OutputLevel
 
-    attr_reader :options, :logger, :config, :opt_parser
+    attr_reader :options, :logger, :config, :opt_parser, :output_level
     attr_accessor :args
 
     # Creates an application instance with error handling
@@ -29,6 +31,8 @@ module ElxApp
     def self.ensure_app(app, options: nil, logger: nil, config: nil, argv: ARGV)
       app.new(options: options, logger: logger, config: config).tap { |instance| instance.start(argv) }
     rescue Error => e
+      raise if e.is_a?(ExitError)
+
       puts Rainbow("Error: #{e.message}").red
       ElxApp.app_quit(status_code: 1)
     end
@@ -38,16 +42,21 @@ module ElxApp
     # @param config [ElxApp::Config, nil] Config instance
     # @raise [ArgumentError] If options or config is not of the correct type
     def initialize(options: nil, logger: nil, config: nil)
-      unless options.nil? || options.is_a?(Options)
-        raise ArgumentError,
-              "options must be an ElxApp::Options instance"
-      end
+      raise ArgumentError, "options must be an ElxApp::Options instance" unless options.nil? || options.is_a?(Options)
       raise ArgumentError, "config must be an ElxApp::Config instance" unless config.nil? || config.is_a?(Config)
 
       @options = options || default_options
+      validate_generic_groups!
+      sync_output_level
       @logger  = logger
       @config  = config || Config.new
       @args    = []
+    end
+
+    # Generic option groups this application actually uses.
+    # @return [Array<Symbol>]
+    def use_generics
+      []
     end
 
     def default_options
@@ -67,6 +76,7 @@ module ElxApp
     # @raise [ElxApp::Error] If an application-specific error occurs
     def parse(argv)
       @opt_parser = OptionParser.new { |parser| parse_options(parser, argv) }
+      sync_output_level
       options
     rescue OptionParser::ParseError, ArgumentError => e
       exit_parser(@opt_parser, message: e.message, status_code: 1)
@@ -108,6 +118,24 @@ module ElxApp
     end
 
     private
+
+    def validate_generic_groups!
+      selected = options.generic_groups
+      supported = use_generics
+      validate_generic_declaration!(selected, "#{options.class}#selected_generics")
+      validate_generic_declaration!(supported, "#{self.class}#use_generics")
+      unused = selected - supported
+      return if unused.empty?
+
+      raise ArgumentError, "#{options.class} selects generic groups unused by #{self.class}: #{unused.inspect}"
+    end
+
+    def validate_generic_declaration!(groups, source)
+      return if groups.is_a?(Array) && (groups - %i[output_level log config]).empty?
+
+      raise ArgumentError, "#{source} must return an Array of symbols from [:output_level, :log, :config]; " \
+                           "got #{groups.inspect}"
+    end
 
     # Configures options parsing
     # @param parser [OptionParser] The option parser

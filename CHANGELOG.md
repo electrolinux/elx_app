@@ -1,5 +1,24 @@
 ## [Unreleased]
 
+## [0.6.0] - 2026-10-09
+
+### Added
+
+- Expose `Application#output_level` using Display verbosity constants, initialized from Options and synchronized after parsing.
+
+### Changed
+
+- Generate output-level examples using `Display.new(level: output_level)` to filter normal and verbose messages.
+- Disable generic option groups by default (breaking change). Applications must declare supported groups with `use_generics`; Options subclasses select them with `selected_generics`.
+- Reject invalid or incompatible generic group declarations when constructing an application; expose selections through `Options#generic_groups`.
+- Remove unused generic flags from bundled executables and generated skeletons; replace the minimal Options choice with a multiple selector for generic groups and generate matching declarations with working usage examples.
+- Expand the README with the user-side Bundler preparation required for sudo development.
+
+### Fixed
+
+- Honor an explicit `create_app --path` even when running inside the ElxApp repository, and list it under application options in help.
+- Preserve explicit exit statuses in `Application.ensure_app`, including successful help and version exits.
+
 ## [0.5.5] - 2026-10-08
 
 - Fix executable entry point guards for RubyGems wrappers, including generated applications.

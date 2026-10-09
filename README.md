@@ -2,14 +2,14 @@
 
 ElxApp is a small Ruby framework for command-line applications. It provides a predictable application lifecycle, reusable options, YAML configuration with plugins, command execution, formatted output, prompts, and file-generation helpers.
 
-ElxApp 0.5 requires Ruby 3.2 or newer.
+ElxApp 0.6 requires Ruby 3.2 or newer.
 
 ## Installation
 
 Add the gem from your configured source:
 
 ```ruby
-gem "elx_app", "~> 0.5"
+gem "elx_app", "~> 0.6.0"
 ```
 
 Then run `bundle install`.
@@ -72,7 +72,43 @@ class HelloOptions < ElxApp::Options
 end
 ```
 
-Generic output, logging, and configuration options are enabled by default. Override `selected_generics` to select a subset.
+Generic options are disabled by default. Select the groups your application actually uses in its Options subclass, and declare the supported groups in `Application#use_generics`:
+
+```ruby
+class MyOptions < ElxApp::Options
+  protected
+
+  def selected_generics
+    [:output_level]
+  end
+end
+
+class MyApp < ElxApp::Application
+  def use_generics
+    [:output_level]
+  end
+
+  def run
+    display = ElxApp::Display.new(level: output_level)
+    display.info("Result")
+    display.verbose("Additional details")
+  end
+end
+
+MyApp.new(options: MyOptions.new).start(ARGV)
+```
+
+The available groups are `:output_level`, `:log`, and `:config`. `Options#generic_groups` exposes the selection. Construction raises `ArgumentError` for invalid declarations or selected groups absent from `use_generics`. An application may support more groups than its Options instance selects.
+
+`--verbose` and `--quiet` both set the single `options.output_level` attribute to `"verbose"` or `"quiet"`; without either flag its value is `"info"` for normal output. The flags cannot be combined.
+
+`Application#output_level` exposes the matching numeric constants from `Display::Verbosity`: `INFO` (2), `VERBOSE` (1), or `QUIET` (3). The value is initialized from Options at construction and refreshed after successful parsing, before the `parsed` event, validation, and `run`. Without the output group, the default is `INFO`. Unknown values are rejected.
+
+Build a Display after parsing, for example in `run`, using `Display.new(level: output_level)` as above. Its `info` and `verbose` methods filter messages for the selected level; quiet suppresses both while still allowing higher-priority messages. Application does not automatically create or update Display instances.
+
+For `:log` and `:config`, the base `validate` method prepares the logger and loads configuration. Applications overriding `validate` must call `super` when using this preparation, then actually use the logger or configuration in their behavior.
+
+When migrating, explicitly select and declare the groups previously inherited by default, remove unused groups, and test their observable effects. A declaration checks compatibility; it does not prove an option has an effect.
 
 ## Configuration
 
@@ -111,7 +147,10 @@ inventory: builder:hosts/*.yml
 
 ## Included executables
 
-- `create_app` generates an ElxApp-based application skeleton.
+- `create_app` generates an ElxApp-based application skeleton. An explicit `--path` always selects the destination. Without it, generation defaults to `examples/created_apps` inside this repository; elsewhere, the destination is prompted with the current directory as default.
+
+  The Options class can be standard or custom. A multiple selector lets you choose `output_level`, `log`, and `config` (none selected by default). Standard uses an alias when no group is selected, or a subclass selecting the requested groups; custom also includes a `define_app_options` method to extend. The generated application declares matching `use_generics` and demonstrates the selected groups: quiet/verbose output, application logging, and a YAML `message` setting with a default greeting. Quiet suppresses console output while preserving requested logs.
+
 - `gem_to_markdown` exports gem sources to Markdown.
 - `update_file_section` replaces a marked section in a text file.
 
@@ -126,15 +165,31 @@ bundle exec rake
 
 Run the complete RSpec suite directly with `bundle exec rspec`.
 
-To test a local Ruby executable as root with your current mise/rbenv Ruby:
+To test a local Ruby executable as root with your current mise/rbenv Ruby, first
+prepare the project as your normal user. From its root directory, with your
+development Ruby active:
 
 ```sh
 bundle config set --local path vendor/bundle
 bundle install
+bundle check
+```
+
+Bundler saves `BUNDLE_PATH: "vendor/bundle"` in `.bundle/config`, so subsequent
+commands do not need an exported `BUNDLE_PATH`. Add `.bundle/` and `vendor/bundle/`
+to `.gitignore`; these are local files, not sources to publish.
+
+Install dependencies as your normal user. Running `sudo bundle install` can
+create root-owned files in the project and modify the lockfile if dependency
+resolution is needed.
+
+Then run the executable through the development sudo runner:
+
+```sh
 bin/sudo_run.sh examples/hello_app "Jean Dupont"
 ```
 
-See the [sudo development guide](examples/doc/SUDO_RUN.md) for the environment
+See the [sudo development guide](examples/doc/SUDO_RUN.md#préparer-le-projet-en-utilisateur) for the environment
 problem, persistent Bundler configuration, usage from another project, and the
 relationship with `RootUtils`.
 

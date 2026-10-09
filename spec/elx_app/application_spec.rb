@@ -20,9 +20,21 @@ def create_config(path)
   YML
 end
 
+class TestGenericOptions < ElxApp::Options
+  protected
+
+  def selected_generics
+    %i[output_level log config]
+  end
+end
+
 class TestApp < ElxApp::Application
+  def use_generics
+    %i[output_level log config]
+  end
+
   def default_options
-    ElxApp::Options.new
+    TestGenericOptions.new
   end
 end
 
@@ -53,8 +65,8 @@ end
 #
 RSpec.describe ElxApp::Application do
   let(:tmpdir) { Dir.mktmpdir }
-  let(:options) { ElxApp::Options.new(app: "test_app", usage: "Test app", version: "1.0.0") }
-  let(:app) { described_class.new(options: options) }
+  let(:options) { TestGenericOptions.new(app: "test_app", usage: "Test app", version: "1.0.0") }
+  let(:app) { TestApp.new(options: options) }
 
   before do
     create_config(tmpdir)
@@ -77,7 +89,7 @@ RSpec.describe ElxApp::Application do
 
     it "does not start the application while constructing it" do
       expect_any_instance_of(described_class).not_to receive(:start)
-      described_class.new(options: options)
+      TestApp.new(options: options)
     end
   end
 
@@ -106,7 +118,7 @@ RSpec.describe ElxApp::Application do
     end
 
     it "broadcasts parsed event with method subscriber" do
-      custom_app = Class.new(described_class) do
+      custom_app = Class.new(TestApp) do
         def run; end
 
         def parsed(*args)
@@ -121,7 +133,7 @@ RSpec.describe ElxApp::Application do
 
     # TODO: fix
     it "calls multiple parsed subscribers" do
-      custom_app = Class.new(described_class) do
+      custom_app = Class.new(TestApp) do
         def run; end
 
         def parsed(*args)
@@ -140,8 +152,8 @@ RSpec.describe ElxApp::Application do
     end
 
     it "exit with error message for invalid config file" do
-      options = ElxApp::Options.new(app: "test_app", usage: "Test app", version: "1.0.0")
-      app = described_class.new(options: options)
+      options = TestGenericOptions.new(app: "test_app", usage: "Test app", version: "1.0.0")
+      app = TestApp.new(options: options)
 
       argv = %w[--config-file /invalid.yml]
       expect { app.parse(argv) }.to raise_error(ElxApp::ExitError) { |error| expect(error.status_code).to eq(1) }
@@ -154,7 +166,7 @@ RSpec.describe ElxApp::Application do
     end
 
     it "exits cleanly with help message for -h with parsed subscribers" do
-      custom_app = Class.new(described_class) do
+      custom_app = Class.new(TestApp) do
         def parsed(*args)
           _, _, args = args
           @custom_called = args
@@ -180,11 +192,11 @@ RSpec.describe ElxApp::Application do
 
   describe "#validate" do
     it "configures logger if log is enabled" do
-      options = ElxApp::Options.new(app: "test_app", usage: "Test app", version: "1.0.0")
+      options = TestGenericOptions.new(app: "test_app", usage: "Test app", version: "1.0.0")
       options.instance_variable_set(:@log, true)
       options.instance_variable_set(:@log_file, File.join(tmpdir, "test.log"))
       options.instance_variable_set(:@log_level, Logger::INFO)
-      app = described_class.new(options: options)
+      app = TestApp.new(options: options)
 
       app.parse([])
       app.validate
@@ -218,6 +230,16 @@ RSpec.describe ElxApp::Application do
   end
 
   describe ".ensure_app" do
+    [0, 1].each do |status|
+      it "preserves explicit exit status #{status}" do
+        exiting_app = Class.new(described_class)
+        error = ElxApp::ExitError.new(status_code: status)
+        allow(exiting_app).to receive(:new).and_raise(error)
+
+        expect { described_class.ensure_app(exiting_app) }.to(raise_error { |raised| expect(raised).to equal(error) })
+      end
+    end
+
     context "when an ElxApp::Error is raised" do
       it "prints error message and quits" do
         failing_app = Class.new(described_class)
