@@ -323,9 +323,9 @@ RSpec.describe ElxApp::Config do
       let(:config) { described_class.new(settings) }
 
       it "raises an error for unwritable config file" do
-        # Mock par défaut pour File.writable? pour éviter les erreurs inattendues
+        # Default mock for File.writable? to avoid unexpected errors
         allow(File).to receive(:writable?).and_return(true)
-        # Mock spécifique pour notre fichier
+        # Specific mock for our file
         allow(File).to receive(:writable?).with("/unwritable/file.yml").and_return(false)
         allow(File).to receive(:writable?).with("/unwritable").and_return(false)
 
@@ -334,11 +334,11 @@ RSpec.describe ElxApp::Config do
       end
 
       it "raises an error when writing fails with Errno::EACCES" do
-        # Mock par défaut pour File.writable?
+        # Default mock for File.writable?
         allow(File).to receive(:writable?).and_return(true)
-        # Mock spécifique pour notre fichier
+        # Specific mock for our file
         allow(File).to receive(:writable?).with("/unwritable/file.yml").and_return(true)
-        # Mock pour File.write levant une erreur
+        # Mock File.write to raise an error
         allow(File).to receive(:write).with("/unwritable/file.yml", any_args).and_raise(Errno::EACCES,
                                                                                         "Permission denied")
 
