@@ -28,7 +28,7 @@ Gem::Specification.new do |spec|
   spec.executables = %w[create_app gem_to_markdown update_file_section]
   spec.require_paths = ["lib"]
 
-  spec.add_dependency "dotenv", "~> 3.1.8"
+  spec.add_dependency "dotenv", ">= 3.1.8", "< 3.3.0"
   spec.add_dependency "logger", "~> 1.6"
   spec.add_dependency "mustache", "~> 1.1"
   spec.add_dependency "rainbow", "~> 3.1.1"
