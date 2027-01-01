@@ -8,13 +8,19 @@ Gem::Specification.new do |spec|
   spec.authors = ["Didier Belot"]
   spec.email = ["electrolinux@gmail.com"]
 
-  spec.summary = "A simple gem to create a CLI application tailored to my needs."
-  spec.description = "A small framework for option parsing, YAML configuration, plugins, " \
-                     "and reusable Ruby CLI utilities."
+  spec.summary = "A small Ruby framework for command-line applications."
+  spec.description = "ElxApp gives Ruby command-line applications a predictable lifecycle, " \
+                     "reusable option groups, YAML configuration with file, reader, vars " \
+                     "and builder plugins, level-aware formatted output, command execution " \
+                     "helpers, and file-generation utilities."
+  spec.homepage = "https://github.com/electrolinux/elx_app"
   spec.license = "MIT"
   spec.required_ruby_version = ">= 3.2.0"
 
-  spec.metadata["allowed_push_host"] = "https://gemstash.oclane.net/private"
+  spec.metadata["homepage_uri"] = spec.homepage
+  spec.metadata["source_code_uri"] = spec.homepage
+  spec.metadata["changelog_uri"] = "#{spec.homepage}/blob/main/CHANGELOG.md"
+  spec.metadata["bug_tracker_uri"] = "#{spec.homepage}/issues"
 
   spec.metadata["rubygems_mfa_required"] = "true"
 
