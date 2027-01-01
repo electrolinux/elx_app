@@ -1,8 +1,11 @@
 ## [Unreleased]
 
+## [0.7.1] - 2027-01-01
+
 ### Changed
 
 - Regenerate the RuboCop todo against the current codebase, dropping exclusions that no longer apply.
+- Tighten the logger runtime dependency to `"~> 1.6"` and keep a single homepage metadata entry through `spec.homepage`, silencing the `gem build` warnings ahead of the first public release.
 
 ### Added
 

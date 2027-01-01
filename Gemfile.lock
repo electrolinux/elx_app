@@ -1,9 +1,9 @@
 PATH
   remote: .
   specs:
-    elx_app (0.7.0)
+    elx_app (0.7.1)
       dotenv (~> 3.1.8)
-      logger (>= 1.6)
+      logger (~> 1.6)
       mustache (~> 1.1)
       rainbow (~> 3.1.1)
       tty-prompt (~> 0.23)
