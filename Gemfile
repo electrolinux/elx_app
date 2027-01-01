@@ -5,7 +5,7 @@ source "https://rubygems.org"
 # Specify your gem's dependencies in elx_app.gemspec
 gemspec
 
-gem "pry", "~> 0.15.2"
+gem "pry", "~> 0.16.1"
 gem "rake", "~> 13.4.2"
 gem "rspec", "~> 3.13.0"
 gem "rubocop", "~> 1.75.2"
