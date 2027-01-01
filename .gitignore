@@ -18,6 +18,9 @@ __*
 .__*
 *.code-workspace
 .resume_codex.sh
+
+# local tooling (kept out of the public tree on purpose)
+.hooks
 codex-session*
 .prompts.txt
 /prompts/
