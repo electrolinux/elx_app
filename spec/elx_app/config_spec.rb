@@ -255,6 +255,61 @@ RSpec.describe ElxApp::Config do
     end
   end
 
+  describe "#delete" do
+    it "deletes nested keys" do
+      config.delete("foo.bar")
+      expect(config.key?("foo.bar")).to be false
+    end
+
+    it "deletes plain keys" do
+      config.delete("foo")
+      expect(config.key?("foo")).to be false
+      expect(config.raw_settings).not_to have_key("foo")
+    end
+
+    it "refuses to delete a key referenced by a vars loader" do
+      expect { cfg.delete("world") }
+        .to raise_error(ElxApp::Error, /referenced by 'vars_key'/)
+    end
+
+    context "when deleting a loader sub-key" do
+      it "persists the deletion into the loader source and keeps the loader association" do
+        cfg.delete("level_1.loader_1.foo")
+
+        expect(cfg.key?("level_1.loader_1.foo")).to be false
+        expect(cfg.plugins).to include("level_1.loader_1")
+
+        reloaded = described_class.from_file(File.join(cfg_path, demo["main"]))
+        expect(reloaded.key?("level_1.loader_1.foo")).to be false
+        expect(reloaded.get("level_1.loader_1")).to eq({})
+      end
+    end
+
+    context "when deleting a whole loader key" do
+      it "removes the association and the raw reference, but keeps the loader file" do
+        cfg.delete("level_1.loader_1")
+        cfg.write
+
+        reloaded = described_class.from_file(File.join(cfg_path, demo["main"]))
+        expect(reloaded.key?("level_1.loader_1")).to be false
+        expect(File.read(File.join(cfg_path, demo["main"]))).not_to include("file:#{demo["one"]}")
+        expect(File.exist?(File.join(cfg_path, demo["one"]))).to be true
+      end
+    end
+
+    context "when deleting through a read-only plugin" do
+      it "refuses to delete a reader sub-key" do
+        expect { cfg.delete("reader_key.leaf") }
+          .to raise_error(ElxApp::Error, /read-only/)
+      end
+
+      it "refuses to delete a builder sub-key" do
+        expect { cfg.delete("builder_key.foo") }
+          .to raise_error(ElxApp::Error, /read-only/)
+      end
+    end
+  end
+
   describe "#key?" do
     it "test nested keys existence" do
       expect(config.key?("foo.bar.baz")).to be true
@@ -344,6 +399,31 @@ RSpec.describe ElxApp::Config do
 
         expect { config.write }
           .to raise_error(ElxApp::FileNotWritableError, /Cannot write to config file .*Permission denied/)
+      end
+    end
+
+    context "when the config contains loaders" do
+      it "persists settings mutations of a loader into the loader source" do
+        cfg.settings.dig("level_1", "loader_1").delete("foo")
+        cfg.settings.dig("level_1", "loader_1")["mutated"] = "in memory"
+
+        cfg.write
+
+        reloaded = described_class.from_file(File.join(cfg_path, demo["main"]))
+        expect(reloaded.get("level_1.loader_1.mutated")).to eq "in memory"
+        expect(reloaded.key?("level_1.loader_1.foo")).to be false
+      end
+
+      it "keeps raw plugin references in the main configfile" do
+        cfg.write
+
+        content = File.read(File.join(cfg_path, demo["main"]))
+        expect(content).to include("loader_1: file:#{demo["one"]}")
+        expect(content).not_to include("foo from loader_one")
+      end
+
+      it "does not flush read-only plugins such as readers, builders and vars" do
+        expect { cfg.write }.not_to raise_error
       end
     end
   end

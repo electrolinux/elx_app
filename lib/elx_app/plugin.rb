@@ -46,6 +46,16 @@ module ElxApp
       raise NotImplementedError, "Subclasses must implement write (or raise if read-only)"
     end
 
+    # Deletes the given key from the plugin-backed source.
+    # Read-only plugins must fail, mirroring the write semantics.
+    # @param key [String] The full key being deleted.
+    # @return [void]
+    def delete(_key)
+      raise Error, "#{self.class} is read-only" unless writable?
+
+      raise NotImplementedError, "Subclasses must implement delete"
+    end
+
     # Whether this plugin accepts writes through Config#set.
     def writable?
       false

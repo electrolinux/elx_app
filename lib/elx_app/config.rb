@@ -136,16 +136,26 @@ module ElxApp
       check_var_references(key)
 
       plugin_key = find_plugin_key(key)
-      @plugins.delete(plugin_key) if plugin_key
+      plugin = @plugins[plugin_key]
 
-      keys = key.to_s.split(".")
-      delete_key(keys, settings)
-      delete_key(key.split("."), @raw_settings)
+      if plugin && key != plugin_key
+        # Sub-key deletion: delegate to the plugin so its own source follows,
+        # and keep the loader association alive in the main configfile.
+        plugin.fetch(:plugin).delete(key)
+        delete_key(key.split("."), settings)
+      else
+        # Whole-key deletion: drop the plugin association, the resolved value
+        # and the raw reference.
+        @plugins.delete(plugin_key) if plugin
+        delete_key(key.split("."), settings)
+        delete_key(key.split("."), @raw_settings)
+      end
     end
 
     def write
       raise Error, "Config is missing a valid (writable) '#{VAR_CONFIGFILE}' entry." unless writable_configfile?
 
+      flush_writable_plugins
       begin
         File.write(settings[VAR_CONFIGFILE], YAML.dump(@raw_settings))
       rescue Errno::EACCES => e
@@ -282,29 +292,21 @@ module ElxApp
       found
     end
 
-    def write_plugins(new_settings)
+    # Persists the resolved value of every writable loader back into its own
+    # source, so in-memory changes made through the settings hash survive
+    # #write, while the main configfile keeps its raw plugin references.
+    #
+    # Read-only plugins (readers, builders, vars) are skipped: writing their
+    # resolved value back into the main configfile would inline derived
+    # content and lose the raw reference.
+    def flush_writable_plugins
       @plugins.each do |key, plugin_info|
         plugin = plugin_info[:plugin]
-        spec = plugin_info[:spec]
+        next unless plugin.replace_in_settings? && plugin.writable?
 
-        write_plugin_value(plugin, key)
-        set_plugin_reference(new_settings, key, plugin.class, spec)
+        current_value = navigate_keys(key.split("."), settings, nil)
+        plugin.write(key, current_value)
       end
-    end
-
-    def write_plugin_value(plugin, key)
-      return unless plugin.replace_in_settings?
-
-      current_value = navigate_keys(key.split("."), settings, nil)
-      plugin.write(key, current_value)
-    end
-
-    def set_plugin_reference(new_settings, key, plugin_class, spec)
-      prefix = plugin_class.prefix
-      keys = key.split(".")
-      last_key = keys.pop
-      current = keys.reduce(new_settings) { |h, k| h[k] ||= {} }
-      current[last_key] = prefix + spec
     end
 
     def check_var_references(key)

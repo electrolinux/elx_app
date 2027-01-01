@@ -56,6 +56,24 @@ RSpec.describe ElxApp::Plugin do
     end
   end
 
+  describe "#delete" do
+    it "refuses deletion on read-only plugins" do
+      plugin = described_class.new("spec", instance_double(ElxApp::Config))
+      expect { plugin.delete("key") }
+        .to raise_error(ElxApp::Error, "ElxApp::Plugin is read-only")
+    end
+
+    it "requires writable subclasses to implement delete" do
+      writable = Class.new(described_class) do
+        def self.prefix = "test:"
+
+        def writable? = true
+      end
+      expect { writable.new("spec", instance_double(ElxApp::Config)).delete("key") }
+        .to raise_error(NotImplementedError, "Subclasses must implement delete")
+    end
+  end
+
   describe "#validate" do
     it "has an optional validate method" do
       plugin = described_class.new("spec", instance_double(ElxApp::Config))

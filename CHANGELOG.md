@@ -7,6 +7,12 @@
 - Start `basic-options-example` explicitly, and rescue `ElxApp::ExitError` and `OptionParser::ParseError` with explicit exit codes in options examples.
 - Restore the `examples/sample.json` fixture to its initial content.
 
+### Fixed
+
+- Restore loader persistence through `Config#write`: writable `file:` loaders mirror the in-memory settings into their own source files, while the main configfile keeps its raw plugin references.
+- Persist deletions of loader sub-keys through `Config#delete` into the loader source and keep the loader association, instead of dropping the plugin registration.
+- Refuse deleting keys through read-only plugins, mirroring the write semantics.
+
 ## [0.6.0] - 2026-10-09
 
 ### Added

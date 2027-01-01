@@ -51,6 +51,16 @@ module ElxApp
       @loader.write
     end
 
+    def delete(full_key)
+      raise InvalidKeyError, "Invalid key for loader: #{full_key}" unless full_key.start_with?(@key)
+
+      sub_key = full_key.sub(/^#{Regexp.escape(@key)}\.?/, "")
+      loader_base_key = @key.split(".").last
+      target_key = [loader_base_key, sub_key].reject(&:empty?).join(".")
+      @loader.delete(target_key)
+      @loader.write
+    end
+
     def replace_in_settings?
       true
     end
