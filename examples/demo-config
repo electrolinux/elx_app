@@ -7,22 +7,26 @@ require "elx_app"
 
 module ElxApp
   # Demo showing basic Config class usage
-  class DemoConfigApp < ElxApp::Application
-    attr_reader :config
+  class DemoConfigApp < Application
+    attr_reader :config, :key_added
+
+    def use_generics
+      [:output_level]
+    end
 
     def run
       @config = Config.from_file("examples/config/demo-config.yml")
-      puts Rainbow("-----------------------------").cyan
-      puts @config.settings.inspect
-      puts Rainbow("-----------------------------").cyan
+      inspect_settings if output_level == Display::Verbosity::VERBOSE
       puts Rainbow("All keys loaded from config:").yellow
-      display_settings(@config.settings)
+      display_settings(@config.settings.keys.to_h { |key| [key, @config.get(key)] })
       if @config.get("ex_loader.other_key")
         @config.settings["ex_loader"].delete("other_key")
       else
         @config.set("ex_loader.other_key", "New key added to ex_loader")
+        @key_added = true
       end
       @config.write
+      remind_rerun if @key_added
     end
 
     def display_settings(settings, level = 0)
@@ -48,11 +52,27 @@ module ElxApp
     def show_value?(value)
       !(value.is_a?(Hash) || value.is_a?(Array))
     end
+
+    def inspect_settings
+      puts Rainbow("-----------------------------").cyan
+      puts @config.settings.inspect
+      puts Rainbow("-----------------------------").cyan
+    end
+
+    def remind_rerun
+      puts Rainbow("⚠️ Please run the demo again if you want to keep the repository clean :)").yellow.bright
+    end
+  end
+
+  class DemoConfigOptions < Options
+    def selected_generics
+      [:output_level]
+    end
   end
 end
 
 def main
-  ElxApp::DemoConfigApp.new.start(ARGV)
+  ElxApp::DemoConfigApp.new(options: ElxApp::DemoConfigOptions.new).start(ARGV)
 rescue ElxApp::ExitError => e
   warn(e.formatted_message) if e.formatted_message
   exit(e.status_code)

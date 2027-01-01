@@ -7,6 +7,8 @@
 - Start `basic-options-example` explicitly, and rescue `ElxApp::ExitError` and `OptionParser::ParseError` with explicit exit codes in options examples.
 - Restore the `examples/sample.json` fixture to its initial content.
 - Restore the `examples/config/demo-loader.yml` fixture to its initial content, without the demo-mutated `other_key` entry.
+- Make `examples/demo-config` select its `output_level` generic through a dedicated `Options` subclass, and show the settings inspect only in verbose mode.
+- Resolve displayed top-level values through `Config#get` in `examples/demo-config`, so `readfile:` entries show their file content, and remind to rerun to restore the fixture after the demo adds its key.
 
 ### Fixed
 
