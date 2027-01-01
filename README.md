@@ -14,12 +14,6 @@ gem "elx_app", "~> 0.6.0"
 
 Then run `bundle install`.
 
-For the private development repository, use its Git remote if you have access:
-
-```ruby
-gem "elx_app", git: "git@git-ha:elx_app.git", branch: "master"
-```
-
 ## A minimal application
 
 Subclass `ElxApp::Application` and implement `run`. Construction does not execute the application; call `start` explicitly at the executable boundary.
@@ -145,6 +139,14 @@ inventory: builder:hosts/*.yml
 
 `config.to_h` returns resolved settings. `config.to_raw_h` returns the canonical representation used for persistence, including plugin references.
 
+## Configuration persistence
+
+`Config#write` writes the raw settings to the file declared by `configfile`, while writable loaders follow the in-memory settings into their own source files.
+
+- Keys loaded by a `file:` plugin are flushed back into their own source file, so in-memory modifications survive `write`. The main configfile keeps the `file:` reference instead of inlining the resolved content.
+- Sub-key deletions reached through `Config#delete` propagate to the loader source and keep the loader association.
+- Read-only plugins are never inlined: `readfile:` values are re-read from disk on every access, and readers, vars and builders keep their raw references in the persisted configuration.
+
 ## Included executables
 
 - `create_app` generates an ElxApp-based application skeleton. An explicit `--path` always selects the destination. Without it, generation defaults to `examples/created_apps` inside this repository; elsewhere, the destination is prompted with the current directory as default.
@@ -189,7 +191,7 @@ Then run the executable through the development sudo runner:
 bin/sudo_run.sh examples/hello_app "Jean Dupont"
 ```
 
-See the [sudo development guide](examples/doc/SUDO_RUN.md#préparer-le-projet-en-utilisateur) for the environment
+See the [sudo development guide](examples/doc/SUDO_RUN.md#prepare-the-project-as-a-regular-user) for the environment
 problem, persistent Bundler configuration, usage from another project, and the
 relationship with `RootUtils`.
 
