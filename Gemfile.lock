@@ -110,7 +110,7 @@ DEPENDENCIES
   rubocop (~> 1.75.2)
   rubocop-rake (~> 0.7.1)
   rubocop-rspec (~> 3.5.0)
-  simplecov (~> 1.2)
+  simplecov (~> 1.2.0)
   simplecov-console (~> 0.9.3)
   yard (~> 0.9.49)
 
