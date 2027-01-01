@@ -1,5 +1,7 @@
 ## [Unreleased]
 
+## [0.6.1] - 2027-01-01
+
 ### Changed
 
 - Update copyright years to 2027 in source headers and in the license, and add the missing copyright headers in `lib`, `exe` and `examples`.
