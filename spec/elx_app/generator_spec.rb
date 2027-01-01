@@ -96,11 +96,11 @@ RSpec.describe ElxApp::Generator do
       end
 
       it "render the template via :before_render event" do
-        expect(ev_gen.render).to match(/Hook from before_render event/)
+        expect(ev_gen.render).to include("Hook from before_render event")
       end
 
       it "update the template via :after_render event" do
-        expect(ev_gen.render).to match(/Decorated render: /)
+        expect(ev_gen.render).to include("Decorated render: ")
       end
     end
   end

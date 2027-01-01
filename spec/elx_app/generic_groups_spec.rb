@@ -100,7 +100,7 @@ RSpec.describe ElxApp::Application, "#use_generics" do
     Dir.mktmpdir do |dir|
       path = File.join(dir, "app.yml")
       File.write(path, "message: Configured result\n")
-      app_class = application_for([:config]) { puts config.get("message", "Default result") }
+      app_class = application_for([:config]) { $stdout.puts config.get("message", "Default result") }
 
       expect { app_class.new(options: options_for([:config])).start([]) }
         .to output("Default result\n").to_stdout

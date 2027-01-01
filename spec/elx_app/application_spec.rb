@@ -47,13 +47,13 @@ end
 
 class StartedApp < TestApp
   def run
-    puts "StartedApp run"
+    $stdout.puts "StartedApp run"
   end
 end
 
 class SpyConfigApp < TestApp
   def run
-    puts "SpyConfigApp run"
+    $stdout.puts "SpyConfigApp run"
   end
 
   def show_cached_config
