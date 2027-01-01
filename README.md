@@ -2,14 +2,14 @@
 
 ElxApp is a small Ruby framework for command-line applications. It provides a predictable application lifecycle, reusable options, YAML configuration with plugins, command execution, formatted output, prompts, and file-generation helpers.
 
-ElxApp 0.6 requires Ruby 3.2 or newer.
+ElxApp 0.7 requires Ruby 3.2 or newer.
 
 ## Installation
 
 Add the gem from your configured source:
 
 ```ruby
-gem "elx_app", "~> 0.6.0"
+gem "elx_app", "~> 0.7.0"
 ```
 
 Then run `bundle install`.

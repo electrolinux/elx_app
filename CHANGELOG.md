@@ -1,5 +1,23 @@
 ## [Unreleased]
 
+## [0.7.0] - 2027-01-01
+
+### Changed
+
+- Open the project publicly: publish to GitHub and target the public RubyGems.
+- Reword the gemspec for a public audience and declare its homepage, source, changelog and issue tracker URIs; drop the private Gemstash push host.
+- Document configuration persistence in the README: raw settings in the configfile, writable loader flushes through `Config#write`, read-only plugins kept as references.
+- Rewrite the sudo development guide in English, without environment-specific paths.
+
+### Removed
+
+- Drop the empty RBS signature introduced with the gem skeleton.
+- Move internal development artifacts out of the public tree: the outdated analysis report, and the local update-redmine hook file now gitignored.
+
+### Added
+
+- Add a GitHub Actions CI workflow running the specs and RuboCop on Ruby 3.2, 3.3 and 3.4.
+
 ## [0.6.1] - 2027-01-01
 
 ### Changed
