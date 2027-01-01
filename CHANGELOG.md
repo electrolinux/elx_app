@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+### Changed
+
+- Group Dependabot minor and patch updates for development dependencies, and all GitHub Actions updates, into combined pull requests.
+
 ## [0.7.1] - 2027-01-01
 
 ### Changed
