@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+### Changed
+
+- Regenerate the RuboCop todo against the current codebase, dropping exclusions that no longer apply.
+
 ## [0.7.0] - 2027-01-01
 
 ### Changed
