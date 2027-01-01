@@ -8,6 +8,7 @@
 
 - Add contribution and security documents, and a code of conduct.
 - Add CI, gem version and license badges to the README.
+- Enable Dependabot updates for dependencies and GitHub Actions.
 
 ## [0.7.0] - 2027-01-01
 
