@@ -6,6 +6,7 @@
 - Align example entry point guards with the RubyGems wrapper convention used by bundled executables, and wrap `json_plugin_demo` in a `main` method so requiring the file no longer runs the demo.
 - Start `basic-options-example` explicitly, and rescue `ElxApp::ExitError` and `OptionParser::ParseError` with explicit exit codes in options examples.
 - Restore the `examples/sample.json` fixture to its initial content.
+- Restore the `examples/config/demo-loader.yml` fixture to its initial content, without the demo-mutated `other_key` entry.
 
 ### Fixed
 
