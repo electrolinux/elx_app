@@ -1,32 +1,31 @@
-# Tester une application Ruby avec sudo avant publication
+# Run a Ruby application with sudo during development
 
-## Le problème
+## The problem
 
-Avec mise ou rbenv, Ruby et les gems sont généralement installés pour l'utilisateur
-de développement. Sur cette machine, Ruby est installé pour `dib` via mise, mais
-root n'a pas son propre Ruby.
+With mise or rbenv, Ruby and its gems are installed for the development user.
+On a typical machine, root has no Ruby of its own.
 
-Une commande comme `sudo bundle exec ruby exe/mon_application` ne retrouve pas
-nécessairement cet environnement : sudo filtre les variables et utilise un PATH
-différent. Elle peut donc échouer avec `bundle: command not found`, utiliser un
-autre Ruby ou ne pas trouver les gems attendues.
+A command like `sudo bundle exec ruby exe/my_application` may not find that
+environment: sudo filters environment variables and uses a different PATH. It
+can fail with `bundle: command not found`, pick another Ruby, or miss the
+expected gems.
 
-Installer Ruby séparément pour root ne suffit pas à partager les dépendances :
-les chemins des gems et la configuration Bundler peuvent rester différents.
+Installing Ruby separately for root does not help with sharing dependencies:
+gem paths and Bundler configuration can still differ.
 
-Enfin, cette commande n'enregistre pas le chemin d'installation pour les lancements
-suivants :
+Finally, this command does not record the installation path for subsequent
+runs:
 
 ```bash
 BUNDLE_PATH="$PWD/vendor/bundle" bundle install
 ```
 
-La variable ne s'applique qu'à cette commande. Sans configuration persistante,
-un `bundle exec` ultérieur peut chercher les dépendances ailleurs.
+The variable only applies to that single command. Without a persistent
+configuration, a later `bundle exec` may look for the dependencies elsewhere.
 
-## Préparer le projet en utilisateur
+## Prepare the project as a regular user
 
-Depuis la racine du projet à tester, avec le Ruby de développement actif :
+From the root of the project to test, with the development Ruby active:
 
 ```bash
 bundle config set --local path vendor/bundle
@@ -34,83 +33,85 @@ bundle install
 bundle check
 ```
 
-Bundler enregistre `BUNDLE_PATH: "vendor/bundle"` dans `.bundle/config`. Il n'est
-plus nécessaire d'exporter `BUNDLE_PATH`. Ajouter `.bundle/` et `vendor/bundle/`
-à `.gitignore` : ce sont des fichiers locaux, pas des sources à publier.
+Bundler records `BUNDLE_PATH: "vendor/bundle"` in `.bundle/config`, so
+subsequent commands do not need an exported `BUNDLE_PATH`. Add `.bundle/` and
+`vendor/bundle/` to `.gitignore`: they are local files, not sources to
+publish.
 
-Installer les dépendances en utilisateur. Un `sudo bundle install` peut créer
-des fichiers appartenant à root dans le projet et modifier le lockfile si une
-résolution est nécessaire.
+Install the dependencies as the regular user. A `sudo bundle install` can
+create root-owned files in the project and modify the lockfile if dependency
+resolution is needed.
 
-## Utiliser bin/sudo_run.sh
+## Using bin/sudo_run.sh
 
-Dans le dépôt elx_app :
+From the elx_app repository:
 
 ```bash
 bin/sudo_run.sh examples/hello_app "Jean Dupont"
 ```
 
-Depuis un autre projet, rester dans sa racine et appeler le script par son chemin :
+From another project, stay in its root and call the script by its path:
 
 ```bash
-cd /chemin/vers/mon_projet
-/home/dib/src/oclane/elx_app/bin/sudo_run.sh exe/mon_application --name "Jean Dupont"
+cd /path/to/my_project
+/path/to/elx_app/bin/sudo_run.sh exe/my_application --name "Jean Dupont"
 ```
 
-Le premier argument est un fichier Ruby, suivi de ses arguments. Passer les
-arguments séparément, comme pour toute commande shell ; ne pas transmettre toute
-la commande dans une seule chaîne. Les chemins contenant des espaces doivent être
-entourés de guillemets. L'entrée standard reste disponible pour l'application.
+The first argument is a Ruby file, followed by its own arguments. Pass the
+arguments separately, like any shell command; do not pass the whole command
+as a single string. Quote paths containing spaces. Standard input remains
+available to the application.
 
-Le script appartient au dépôt de développement elx_app et utilise son implémentation
-locale de `RootUtils`. Il n'est pas un exécutable installé par la gemme. Dans le
-projet cible, les dépendances sont celles de son propre Gemfile ; `-Ilib` permet de
-charger son code local sans construire ni installer sa gemme.
+The script belongs to the elx_app development repository and uses its local
+`RootUtils` implementation. It is not an executable installed by the gem.
+In the target project, dependencies come from its own Gemfile; `-Ilib` loads
+its local code without building or installing its gem.
 
-## Comment fonctionne la relance
+## How the relaunch works
 
-Le script démarre Bundler en utilisateur pour lire la configuration du projet, puis
-utilise `ElxApp::RootUtils.sudo_command` pour construire une liste d'arguments :
+The script starts Bundler as the regular user to read the project
+configuration, then uses `ElxApp::RootUtils.sudo_command` to build an
+argument list with:
 
-- le chemin absolu du Ruby courant, obtenu via `RbConfig.ruby` ;
-- le Bundler de la version active et le Gemfile du projet ;
-- les chemins résolus des gems et du bundle, même sans `BUNDLE_PATH` exporté ;
-- les chemins de chargement Ruby et les arguments originaux du programme.
+- the absolute path of the current Ruby, obtained through `RbConfig.ruby`;
+- the Bundler of the active version and the project's Gemfile;
+- the resolved gem and bundle paths, even without an exported `BUNDLE_PATH`;
+- the Ruby load paths and the original program arguments.
 
-sudo exécute cette commande avec `-H`, puis `env` transmet explicitement le contexte
-Ruby/Bundler. Aucune configuration du shell de root n'est chargée et aucune détection
-de mise ou rbenv n'est nécessaire. Root peut exécuter le Ruby de l'utilisateur sans
-avoir sa propre installation.
+sudo runs that command with `-H`, then `env` passes the Ruby/Bundler context
+explicitly. No root shell configuration is loaded, and no mise or rbenv
+detection is needed. Root can run the user's Ruby without owning an
+installation.
 
-`BUNDLE_FROZEN=true` est appliqué dès le lancement utilisateur et lors de la relance :
-une incohérence entre le Gemfile et le lockfile produit une erreur, au lieu de
-modifier le lockfile. Les autres variables d'environnement restent soumises à la
-politique habituelle de sudo.
+`BUNDLE_FROZEN=true` is applied from the initial user-side launch through the
+relaunch: a mismatch between Gemfile and lockfile raises an error instead of
+modifying the lockfile. Other environment variables follow the usual sudo
+policy.
 
-## Lien avec RootUtils et gestion des sorties
+## Relationship with RootUtils and exit handling
 
-Une application qui inclut `ElxApp::RootUtils` peut directement appeler
-`ensure_root_app(argv: ARGV)` : elle utilise le même constructeur de commande.
-Le script sert également aux programmes sans élévation automatique et démarre
-systématiquement la commande via sudo, y compris pour `--help`.
+An application that includes `ElxApp::RootUtils` can call
+`ensure_root_app(argv: ARGV)` directly: it uses the same command builder.
+The script also serves programs without automatic elevation and always starts
+the command through sudo, including for `--help`.
 
-À l'inverse, `ensure_root_app` traite les options d'aide et de version avant
-l'élévation. L'exécutable doit intercepter `ElxApp::ExitError` et appeler
-`exit(e.status_code)` ; sinon, une sortie normale peut afficher une trace Ruby.
-Voir [l'exemple complet RootUtils](ROOT_UTILS_DEMO.md).
+Conversely, `ensure_root_app` handles help and version options before
+elevation. The executable must intercept `ElxApp::ExitError` and call
+`exit(e.status_code)`; otherwise a normal exit can print a Ruby backtrace.
+See the [full RootUtils example](ROOT_UTILS_DEMO.md).
 
-## Vérifications et limites
+## Checks and limits
 
-Si le lancement échoue, vérifier d'abord `ruby --version`, `bundle check` et
-`bundle config get path` dans le projet cible. Si le bundle est incomplet ou le
-lockfile incohérent, corriger la configuration et relancer `bundle install` en
-utilisateur avant de réessayer.
+If a launch fails, first check `ruby --version`, `bundle check` and
+`bundle config get path` in the target project. If the bundle is incomplete
+or the lockfile inconsistent, fix the configuration and run `bundle install`
+as the regular user before retrying.
 
-Les tests du script simulent sudo mais exécutent réellement la chaîne env, Ruby et
-Bundler. Ils vérifient les arguments avec espaces, l'entrée standard et l'absence
-de `BUNDLE_PATH` exporté. Ils ne valident pas la politique sudo de la machine.
+The script specs simulate sudo but really run the env, Ruby and Bundler
+chain. They verify arguments with spaces, standard input, and the absence of
+an exported `BUNDLE_PATH`. They do not validate the machine's sudo policy.
 
-Ce workflow exécute du code et des dépendances appartenant à l'utilisateur avec les
-droits root ; il est destiné aux projets locaux de confiance. Les fichiers créés
-par l'application, notamment les logs, peuvent appartenir à root. Pour une installation
-permanente, utiliser un environnement Ruby et des dépendances administrés par root.
+This workflow runs user-owned code and dependencies with root rights; it is
+intended for trusted local projects. Files created by the application,
+including logs, may belong to root. For a permanent installation, use a
+Ruby environment and dependencies managed by root.
