@@ -64,4 +64,4 @@ rescue ElxApp::ExitError => e
   exit(e.status_code)
 end
 
-main if __FILE__ == $PROGRAM_NAME
+main if File.basename($PROGRAM_NAME) == File.basename(__FILE__)

@@ -27,6 +27,12 @@ def main
   return show_config(config) if config
 
   puts Rainbow("No config defined").orangered
+rescue ElxApp::ExitError => e
+  warn(e.formatted_message) if e.formatted_message
+  exit(e.status_code)
+rescue OptionParser::ParseError => e
+  warn e.message
+  exit 1
 end
 
 def show_config(config)
@@ -42,4 +48,4 @@ def show_config(config)
   end
 end
 
-main if $PROGRAM_NAME == __FILE__
+main if File.basename($PROGRAM_NAME) == File.basename(__FILE__)

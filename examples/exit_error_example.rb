@@ -133,7 +133,7 @@ def example_integration
 end
 
 # Run all examples
-if __FILE__ == $PROGRAM_NAME
+if File.basename($PROGRAM_NAME) == File.basename(__FILE__)
   puts "ElxApp::ExitError Examples"
   puts "=" * 50
 

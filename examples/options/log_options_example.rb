@@ -30,6 +30,12 @@ def main
 
   logger.info("Running #{options.app}... token: #{format("%08x", rand(16**8))}")
   display(logger, logfile) if logfile
+rescue ElxApp::ExitError => e
+  warn(e.formatted_message) if e.formatted_message
+  exit(e.status_code)
+rescue OptionParser::ParseError => e
+  warn e.message
+  exit 1
 end
 
 def display(logger, logfile)
@@ -38,4 +44,4 @@ def display(logger, logfile)
   File.read(logfile).split("\n").each { |line| puts line }
 end
 
-main if $PROGRAM_NAME == __FILE__
+main if File.basename($PROGRAM_NAME) == File.basename(__FILE__)

@@ -217,7 +217,7 @@ def demonstrate_safe_usage
 end
 
 # Run all tests
-if __FILE__ == $PROGRAM_NAME
+if File.basename($PROGRAM_NAME) == File.basename(__FILE__)
   puts "PathUtils Improvements Test Suite"
   puts "=" * 50
 

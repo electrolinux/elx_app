@@ -12,10 +12,6 @@ require "json"
 require "fileutils"
 require "tmpdir"
 
-# Get the path to the sample.json file
-script_dir = File.dirname(__FILE__)
-json_file = File.join(script_dir, "sample.json")
-
 # Subclass Config to register the custom plugin
 class MyConfig < ElxApp::Config
   private
@@ -26,57 +22,65 @@ class MyConfig < ElxApp::Config
   end
 end
 
-tmp_dir = Dir.mktmpdir("elx_app_json_plugin")
-json_copy = File.join(tmp_dir, "sample.json")
-FileUtils.cp(json_file, json_copy)
+def main
+  # Get the path to the sample.json file
+  script_dir = File.dirname(__FILE__)
+  json_file = File.join(script_dir, "sample.json")
 
-initial_settings = {
-  "configfile" => File.join(tmp_dir, "config.yml"),
-  "json_config" => "json:sample.json"
-}
-config = MyConfig.new(initial_settings)
+  tmp_dir = Dir.mktmpdir("elx_app_json_plugin")
+  json_copy = File.join(tmp_dir, "sample.json")
+  FileUtils.cp(json_file, json_copy)
 
-# Display the initial JSON content
-puts "=== Initial JSON Content ==="
-puts File.read(json_copy)
-puts "==========================="
+  initial_settings = {
+    "configfile" => File.join(tmp_dir, "config.yml"),
+    "json_config" => "json:sample.json"
+  }
+  config = MyConfig.new(initial_settings)
 
-# Read values using the plugin
-puts "\n=== Reading Values ==="
-puts "foo: #{config.get("json_config.foo")}"
-puts "nested.baz: #{config.get("json_config.nested.baz")}"
-puts "array: #{config.get("json_config.array").inspect}"
-puts "settings.enabled: #{config.get("json_config.settings.enabled")}"
-puts "settings.timeout: #{config.get("json_config.settings.timeout")}"
+  # Display the initial JSON content
+  puts "=== Initial JSON Content ==="
+  puts File.read(json_copy)
+  puts "==========================="
 
-# Modify values
-puts "\n=== Modifying Values ==="
-config.set("json_config.foo", "modified")
-puts "Modified foo to 'modified'"
+  # Read values using the plugin
+  puts "\n=== Reading Values ==="
+  puts "foo: #{config.get("json_config.foo")}"
+  puts "nested.baz: #{config.get("json_config.nested.baz")}"
+  puts "array: #{config.get("json_config.array").inspect}"
+  puts "settings.enabled: #{config.get("json_config.settings.enabled")}"
+  puts "settings.timeout: #{config.get("json_config.settings.timeout")}"
 
-config.set("json_config.nested.baz", "updated")
-puts "Modified nested.baz to 'updated'"
+  # Modify values
+  puts "\n=== Modifying Values ==="
+  config.set("json_config.foo", "modified")
+  puts "Modified foo to 'modified'"
 
-config.set("json_config.array", [4, 5, 6])
-puts "Modified array to [4, 5, 6]"
+  config.set("json_config.nested.baz", "updated")
+  puts "Modified nested.baz to 'updated'"
 
-config.set("json_config.settings.timeout", 60)
-puts "Modified settings.timeout to 60"
+  config.set("json_config.array", [4, 5, 6])
+  puts "Modified array to [4, 5, 6]"
 
-config.set("json_config.new_key", "This is a new value")
-puts "Added new_key with value 'This is a new value'"
+  config.set("json_config.settings.timeout", 60)
+  puts "Modified settings.timeout to 60"
 
-# Display the updated JSON content
-puts "\n=== Updated JSON Content ==="
-puts File.read(json_copy)
-puts "==========================="
+  config.set("json_config.new_key", "This is a new value")
+  puts "Added new_key with value 'This is a new value'"
 
-# Read the updated values to verify
-puts "\n=== Verifying Updated Values ==="
-puts "foo: #{config.get("json_config.foo")}"
-puts "nested.baz: #{config.get("json_config.nested.baz")}"
-puts "array: #{config.get("json_config.array").inspect}"
-puts "settings.timeout: #{config.get("json_config.settings.timeout")}"
-puts "new_key: #{config.get("json_config.new_key")}"
+  # Display the updated JSON content
+  puts "\n=== Updated JSON Content ==="
+  puts File.read(json_copy)
+  puts "==========================="
 
-FileUtils.rm_rf(tmp_dir)
+  # Read the updated values to verify
+  puts "\n=== Verifying Updated Values ==="
+  puts "foo: #{config.get("json_config.foo")}"
+  puts "nested.baz: #{config.get("json_config.nested.baz")}"
+  puts "array: #{config.get("json_config.array").inspect}"
+  puts "settings.timeout: #{config.get("json_config.settings.timeout")}"
+  puts "new_key: #{config.get("json_config.new_key")}"
+
+  FileUtils.rm_rf(tmp_dir)
+end
+
+main if File.basename($PROGRAM_NAME) == File.basename(__FILE__)

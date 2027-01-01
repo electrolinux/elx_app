@@ -24,7 +24,10 @@ end
 
 def main
   options = ConfigOptions.new
-  BasicOptions.new(options: options)
+  BasicOptions.new(options: options).start(ARGV)
+rescue ElxApp::ExitError => e
+  warn(e.formatted_message) if e.formatted_message
+  exit(e.status_code)
 end
 
-main if $PROGRAM_NAME == __FILE__
+main if File.basename($PROGRAM_NAME) == File.basename(__FILE__)

@@ -28,7 +28,7 @@ rescue ElxApp::Error => e
   exit 1
 end
 
-main if $PROGRAM_NAME == __FILE__
+main if File.basename($PROGRAM_NAME) == File.basename(__FILE__)
 ```
 
 Help and version are parsed before escalation. They raise `ExitError` with status 0,

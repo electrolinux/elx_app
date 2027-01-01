@@ -17,7 +17,7 @@ rescue NameError
   puts Rainbow(ElxApp::FileDataReader.from(__FILE__)).red
 end
 
-main if __FILE__ == $PROGRAM_NAME
+main if File.basename($PROGRAM_NAME) == File.basename(__FILE__)
 
 __END__
           _  __           _       _        

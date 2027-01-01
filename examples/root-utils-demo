@@ -47,4 +47,4 @@ rescue StandardError => e
   exit 1
 end
 
-main if $PROGRAM_NAME == __FILE__
+main if File.basename($PROGRAM_NAME) == File.basename(__FILE__)

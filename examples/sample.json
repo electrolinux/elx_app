@@ -1,16 +1,15 @@
 {
-  "foo": "modified",
+  "foo": "initial",
   "nested": {
-    "baz": "updated"
+    "baz": "initial"
   },
   "array": [
-    4,
-    5,
-    6
+    1,
+    2,
+    3
   ],
   "settings": {
     "enabled": true,
-    "timeout": 60
-  },
-  "new_key": "This is a new value"
+    "timeout": 30
+  }
 }
