@@ -76,7 +76,7 @@ module ElxApp
 
     def prepare_updated_content(current_content, start_idx, end_idx)
       event = { existing_content: [], new_content: content.dup, file_path: file_path }
-      event[:existing_content] = current_content[start_idx + 1...end_idx] if valid_markers?(start_idx, end_idx)
+      event[:existing_content] = current_content[(start_idx + 1)...end_idx] if valid_markers?(start_idx, end_idx)
       broadcast(:before_update, event)
       event[:new_content]
     end

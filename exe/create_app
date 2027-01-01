@@ -216,7 +216,7 @@ module ElxApp
     end
 
     # The generated executable is kept together so its control flow stays readable.
-    # rubocop:disable Metrics/MethodLength
+    # rubocop:disable-next Metrics/MethodLength
     def exe_content(app_name, mod_name, usage_line)
       usage_literal = ruby_string_literal(usage_line)
 
@@ -244,7 +244,6 @@ module ElxApp
         main if File.basename($PROGRAM_NAME) == File.basename(__FILE__)
       RUBY
     end
-    # rubocop:enable Metrics/MethodLength
 
     def build_paths(app_root, app_name)
       lib_dir = File.join(app_root, "lib", app_name)

@@ -11,7 +11,7 @@ require "elx_app/text_files"
 
 module ElxApp
   # Simple app to create a markdown representation of this gem
-  # rubocop:disable Metrics/ClassLength
+  # rubocop:disable-next Metrics/ClassLength
   class ShareGemApp < Application
     include TextFiles
 
@@ -167,7 +167,6 @@ module ElxApp
       File.basename(@gem_path)
     end
   end
-  # rubocop:enable Metrics/ClassLength
 
   # Simple Options class for our simple app :)
   class AppOptions < Options

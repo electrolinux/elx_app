@@ -70,6 +70,7 @@ module ElxApp
   # Helper class to simplify console/unit tests around `Log`
   class QuickLog
     include ElxApp::Log
+
     attr_reader :logger
 
     def initialize(logger: nil, logfile: nil)
@@ -80,6 +81,7 @@ module ElxApp
   # Helper class to simplify unit tests around `Log`
   class NilLog
     include ElxApp::Log
+
     attr_reader :logger
   end
 end

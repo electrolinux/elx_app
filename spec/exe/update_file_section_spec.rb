@@ -22,7 +22,7 @@ RSpec.describe UpdateFileSection do
   end
 
   def start_app(*argv)
-    described_class.new(options: Options.new).start(argv)
+    described_class.new(options: described_class::Options.new).start(argv)
   end
 
   def capture_stdout
@@ -103,7 +103,7 @@ RSpec.describe UpdateFileSection do
     end
 
     it "reports a target file that cannot be created" do
-      app = described_class.new(options: Options.new)
+      app = described_class.new(options: described_class::Options.new)
       allow(app).to receive(:create)
 
       expect { app.start(["-r", content_file, "-s", "DEMO", target]) }

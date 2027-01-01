@@ -8,13 +8,13 @@
 require "elx_app"
 require "optparse"
 
-class OutputLevelOptions < ElxApp::Options
-  def selected_generics
-    [:output_level]
-  end
-end
-
 class OutputLevelApp < ElxApp::Application
+  class Options < ElxApp::Options
+    def selected_generics
+      [:output_level]
+    end
+  end
+
   def use_generics
     [:output_level]
   end
@@ -27,7 +27,7 @@ class OutputLevelApp < ElxApp::Application
 end
 
 def main
-  OutputLevelApp.new(options: OutputLevelOptions.new).start(ARGV)
+  OutputLevelApp.new(options: OutputLevelApp::Options.new).start(ARGV)
 rescue ElxApp::ExitError => e
   warn(e.formatted_message) if e.formatted_message
   exit(e.status_code)

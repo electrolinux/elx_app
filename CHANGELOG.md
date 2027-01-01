@@ -3,6 +3,7 @@
 ### Changed
 
 - Group Dependabot minor and patch updates for development dependencies, and all GitHub Actions updates, into combined pull requests.
+- Upgrade RuboCop to 1.93 and resolve the offenses reported by its new cops.
 
 ## [0.7.1] - 2027-01-01
 

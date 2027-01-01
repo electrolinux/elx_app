@@ -8,34 +8,34 @@ require "rainbow"
 require "stringio"
 require "elx_app"
 
-# Options class for this app
-class Options < ElxApp::Options
-  attr_reader :section, :content, :display
-  attr_accessor :prefix
-
-  def default_usage
-    "update part of a file between tags\nUsage: #{app} [options] file_to_update"
-  end
-
-  def define_app_options(parser)
-    parser.on("-r", "--read-from CONTENT",
-              "File content to replace the defined section (required, use - for stdin)") do |content|
-      @content = content
-    end
-
-    parser.on("-s", "--section-name SECTION",
-              "The name for the section to be replaced (required)") do |section|
-      @section = section
-    end
-
-    parser.on("-p", "--section-prefix PREFIX",
-              "The section prefix (required, default=#)") do |prefix|
-      @prefix = prefix
-    end
-  end
-end
-
 class UpdateFileSection < ElxApp::Application
+  # Options class for this app
+  class Options < ElxApp::Options
+    attr_reader :section, :content, :display
+    attr_accessor :prefix
+
+    def default_usage
+      "update part of a file between tags\nUsage: #{app} [options] file_to_update"
+    end
+
+    def define_app_options(parser)
+      parser.on("-r", "--read-from CONTENT",
+                "File content to replace the defined section (required, use - for stdin)") do |content|
+        @content = content
+      end
+
+      parser.on("-s", "--section-name SECTION",
+                "The name for the section to be replaced (required)") do |section|
+        @section = section
+      end
+
+      parser.on("-p", "--section-prefix PREFIX",
+                "The section prefix (required, default=#)") do |prefix|
+        @prefix = prefix
+      end
+    end
+  end
+
   def parsed(app, options, args)
     options.prefix ||= "#"
 
@@ -89,7 +89,7 @@ class UpdateFileSection < ElxApp::Application
 end
 
 def main
-  options = Options.new
+  options = UpdateFileSection::Options.new
   UpdateFileSection.new(options: options).start(ARGV)
 rescue ElxApp::ExitError => e
   warn(e.formatted_message) if e.formatted_message

@@ -8,6 +8,7 @@ module ElxApp
   # Helper for testing ElxApp::TextFiles module
   class TfDemo
     include TextFiles
+
     attr_reader :logger
   end
 end
