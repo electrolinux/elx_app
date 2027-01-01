@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# Copyright (c) 2025, didier Belot :)
+# Copyright (c) 2025-2027, didier Belot :)
 
 # examples/json_plugin.rb
 # Demonstrates creating and using a custom JSON loader plugin with ElxApp::Config

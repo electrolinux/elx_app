@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+# Copyright (c) 2027, didier Belot :)
+
 require "logger"
 require "shellwords"
 require "wisper"

@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+# Copyright (c) 2027, didier Belot :)
+
 require "elx_app/display"
 
 module ElxApp

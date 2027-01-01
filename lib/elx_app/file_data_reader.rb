@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# Copyright (c) 2025, didier Belot :)
+# Copyright (c) 2025-2027, didier Belot :)
 
 # https://stackoverflow.com/a/2157556/6615134
 

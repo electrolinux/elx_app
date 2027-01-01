@@ -2,6 +2,7 @@
 
 ### Changed
 
+- Update copyright years to 2027 in source headers and in the license, and add the missing copyright headers in `lib`, `exe` and `examples`.
 - Align example entry point guards with the RubyGems wrapper convention used by bundled executables, and wrap `json_plugin_demo` in a `main` method so requiring the file no longer runs the demo.
 - Start `basic-options-example` explicitly, and rescue `ElxApp::ExitError` and `OptionParser::ParseError` with explicit exit codes in options examples.
 - Restore the `examples/sample.json` fixture to its initial content.

@@ -1,6 +1,8 @@
 #!/usr/bin/env ruby
 # frozen_string_literal: true
 
+# Copyright (c) 2027, didier Belot :)
+
 # Minimal example demonstrating the log generic options from ElxApp::Options
 
 require "elx_app"

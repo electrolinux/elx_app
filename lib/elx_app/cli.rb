@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# Copyright (c) 2021-2025, didier Belot :)
+# Copyright (c) 2021-2027, didier Belot :)
 
 require "open3"
 require "timeout"

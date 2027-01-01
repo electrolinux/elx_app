@@ -1,7 +1,7 @@
 #!/usr/bin/env ruby
 # frozen_string_literal: true
 
-# Copyright (c) 2025, didier Belot :)
+# Copyright (c) 2025-2027, didier Belot :)
 
 # Demo script showing how to use the RootUtils module
 # This script demonstrates automatic privilege escalation using sudo
