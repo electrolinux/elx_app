@@ -1,5 +1,9 @@
 # ElxApp
 
+[![CI](https://github.com/electrolinux/elx_app/actions/workflows/ci.yml/badge.svg)](https://github.com/electrolinux/elx_app/actions/workflows/ci.yml)
+[![Gem Version](https://img.shields.io/gem/v/elx_app.svg)](https://rubygems.org/gems/elx_app)
+[![License: MIT](https://img.shields.io/badge/License-MIT-informational.svg)](./LICENSE.txt)
+
 ElxApp is a small Ruby framework for command-line applications. It provides a predictable application lifecycle, reusable options, YAML configuration with plugins, command execution, formatted output, prompts, and file-generation helpers.
 
 ElxApp 0.7 requires Ruby 3.2 or newer.

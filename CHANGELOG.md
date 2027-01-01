@@ -7,6 +7,7 @@
 ### Added
 
 - Add contribution and security documents, and a code of conduct.
+- Add CI, gem version and license badges to the README.
 
 ## [0.7.0] - 2027-01-01
 
