@@ -4,6 +4,10 @@
 
 - Regenerate the RuboCop todo against the current codebase, dropping exclusions that no longer apply.
 
+### Added
+
+- Add contribution and security documents, and a code of conduct.
+
 ## [0.7.0] - 2027-01-01
 
 ### Changed
