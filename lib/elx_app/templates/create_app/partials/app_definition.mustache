@@ -1,0 +1,27 @@
+class App < ElxApp::Application
+{{#has_generics}}
+  def use_generics
+    {{{generic_groups_literal}}}
+  end
+
+{{/has_generics}}
+  def run
+{{#has_generics}}
+    message = {{#has_config}}config.get("message", {{{greeting_literal}}}){{/has_config}}{{^has_config}}{{{greeting_literal}}}{{/has_config}}
+{{#has_log}}
+    logger&.info(message)
+{{/has_log}}
+{{#has_output_level}}
+    display = ElxApp::Display.new(level: output_level)
+    display.info(message)
+    display.verbose({{{details_literal}}})
+{{/has_output_level}}
+{{^has_output_level}}
+    puts message
+{{/has_output_level}}
+{{/has_generics}}
+{{^has_generics}}
+    puts {{{greeting_literal}}}
+{{/has_generics}}
+  end
+end

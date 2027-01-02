@@ -1,0 +1,18 @@
+{{#options_alias}}
+Options = ElxApp::Options
+{{/options_alias}}
+{{^options_alias}}
+class Options < ElxApp::Options
+{{#options_custom}}
+  def define_app_options(parser)
+    raise ElxApp::ExitError.new(1, "Define at least one option in:\n#{__FILE__} (line #{__LINE__})")
+  end
+
+{{/options_custom}}
+  protected
+
+  def selected_generics
+    {{{generic_groups_literal}}}
+  end
+end
+{{/options_alias}}

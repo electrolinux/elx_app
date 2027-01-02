@@ -1,0 +1,11 @@
+def main
+  usage = "#{USAGE_LINE}\nUsage: #{ME} [options] [<arg>...]"
+  options = {{module_name}}::Options.new(app: ME, version: VERSION, usage: usage)
+  config = {{module_name}}::Config.new({}, app: ME)
+  {{module_name}}::App.new(options: options, config: config).start(ARGV)
+rescue ElxApp::ExitError => e
+  warn(e.formatted_message) if e.formatted_message
+  exit(e.status_code)
+end
+
+main if File.basename($PROGRAM_NAME) == File.basename(__FILE__)

@@ -26,6 +26,18 @@ RSpec.describe ElxApp::CreateAppScaffold do
                                      "options_kind" => kind, "generic_groups" => groups,
                                      "config_kind" => "custom subclass", "usage_line" => "Generated example"
                                    })
+    define_custom_option if kind == "custom subclass"
+  end
+
+  def define_custom_option
+    content = File.read(paths[:options_rb])
+    updated = content.sub(
+      /^      raise ElxApp::ExitError\.new\(1, "Define at least one option in:.*\)$/,
+      '      parser.on("--custom-option TEXT", "Custom option") { |text| @custom_option = text }'
+    )
+    raise "custom options placeholder not found" if updated == content
+
+    File.write(paths[:options_rb], updated)
   end
 
   %w[standard custom].each do |kind|

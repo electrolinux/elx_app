@@ -1,0 +1,18 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+{{> copyright_header}}require "elx_app"
+
+ME = File.basename($PROGRAM_NAME)
+VERSION = ElxApp::VERSION
+USAGE_LINE = {{{usage_literal}}}
+
+module {{module_name}}
+  {{> options_definition}}
+
+  {{> config_definition}}
+
+  {{> app_definition}}
+end
+
+{{> main}}

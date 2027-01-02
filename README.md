@@ -153,9 +153,15 @@ inventory: builder:hosts/*.yml
 
 ## Included executables
 
-- `create_app` generates an ElxApp-based application skeleton. An explicit `--path` always selects the destination. Without it, generation defaults to `examples/created_apps` inside this repository; elsewhere, the destination is prompted with the current directory as default.
+- `create_app` generates an ElxApp-based application skeleton. An explicit `--path` always selects the destination. Without it, generation defaults to `created_apps` at the root of this repository; elsewhere, the destination is prompted with the current directory as default.
 
-  The Options class can be standard or custom. A multiple selector lets you choose `output_level`, `log`, and `config` (none selected by default). Standard uses an alias when no group is selected, or a subclass selecting the requested groups; custom also includes a `define_app_options` method to extend. The generated application declares matching `use_generics` and demonstrates the selected groups: quiet/verbose output, application logging, and a YAML `message` setting with a default greeting. Quiet suppresses console output while preserving requested logs.
+  The application type can be selected interactively or with `--type`: `single_file` (a standalone executable script), `exe_lib` (default: `exe/` plus `lib/<app>/`), or `gem` (a Bundler-ready gem skeleton with gemspec, `Gemfile`, `Rakefile`, README and license). For `single_file`, the script is placed in an application subfolder by default; pass `--flat` to write it directly in the target path. File skeletons are rendered from packaged Mustache templates.
+
+  The Options class can be standard or custom. A multiple selector lets you choose `output_level`, `log`, and `config` (none selected by default). Standard uses an alias when no group is selected, or a subclass selecting the requested groups; custom also includes a `define_app_options` method that raises an `ElxApp::ExitError` pointing to the file and line until at least one application option is declared. The generated application declares matching `use_generics` and demonstrates the selected groups: quiet/verbose output, application logging, and a YAML `message` setting with a default greeting. Quiet suppresses console output while preserving requested logs.
+
+  Use `-c`/`--copyright [NAME]` to add a copyright header to generated Ruby sources; without `NAME`, the header uses the resolved default name and asks for one if none is available. Use `--no-copyright` to omit the header for every application type. Without either option, the configurator decides: `gem` applications use the gem author, while `single_file` and `exe_lib` applications use `git config user.name` when available and omit the header otherwise.
+
+  For the `gem` type, the gemspec uses your `git config user.name` and `user.email` as defaults and prompts for them when they are missing.
 
 - `gem_to_markdown` exports gem sources to Markdown.
 - `update_file_section` replaces a marked section in a text file.

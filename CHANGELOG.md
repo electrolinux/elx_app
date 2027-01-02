@@ -1,5 +1,17 @@
 ## [Unreleased]
 
+### Added
+
+- Add `--type` and an interactive application type selector to `create_app` for single file applications, the existing exe plus lib layout, and Bundler-ready ElxApp gems.
+- Add `--flat` to write a single file application directly in the target path without its application subfolder.
+- Render `create_app` skeletons from packaged Mustache templates.
+- Add `--copyright [NAME]` and `--no-copyright` to `create_app`, and include optional copyright headers in generated Ruby sources using an explicit name, the gem author or the user's `git config user.name` when available.
+- Raise an explicit `ElxApp::ExitError` pointing to the file and line from the custom Options skeleton until an application option is defined.
+
+### Changed
+
+- Store applications generated inside the ElxApp repository under `created_apps` at the project root instead of `examples/created_apps`.
+
 ## [0.7.2] - 2027-01-02
 
 ### Changed

@@ -18,7 +18,10 @@ RSpec.describe ElxApp::Application, "#start" do
         expect(stdout).not_to include("--verbose", "--quiet", "--log", "--config")
       end
 
-      %w[-V --verbose -q --quiet --log --log-file --log-level -c --config --config-file].each do |flag|
+      flags = %w[-V --verbose -q --quiet --log --log-file --log-level -c --config --config-file]
+      flags.delete("-c") if name == "create_app"
+
+      flags.each do |flag|
         it "rejects #{flag}" do
           stdout, stderr, status = Open3.capture3(*ruby_command, flag)
 

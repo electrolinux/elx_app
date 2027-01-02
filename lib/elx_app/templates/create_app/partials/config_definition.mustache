@@ -1,0 +1,7 @@
+{{#config_custom}}
+class Config < ElxApp::Config
+end
+{{/config_custom}}
+{{^config_custom}}
+Config = ElxApp::Config
+{{/config_custom}}
