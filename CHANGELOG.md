@@ -1,5 +1,7 @@
 ## [Unreleased]
 
+## [0.7.3] - 2027-01-02
+
 ### Added
 
 - Add `--type` and an interactive application type selector to `create_app` for single file applications, the existing exe plus lib layout, and Bundler-ready ElxApp gems.
